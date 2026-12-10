@@ -29,7 +29,12 @@ export const createInvoice = async (payload) => {
   return data.data.invoice ?? data.data
 }
 
-export const downloadInvoicePdf = async (id) => {
+export const getInvoice = async (id) => {
+  const { data } = await api.get(API.INVOICES.DETAIL(id))
+  return data.data.invoice ?? data.data
+}
+
+export const getInvoicePdfBlob = async (id) => {
   try {
     const { data } = await api.get(API.INVOICES.PDF(id), {
       responseType: 'blob',
@@ -49,3 +54,5 @@ export const downloadInvoicePdf = async (id) => {
     throw new Error(payload?.message || error.message)
   }
 }
+
+export const downloadInvoicePdf = async (id) => getInvoicePdfBlob(id)

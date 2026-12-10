@@ -24,6 +24,7 @@ import EditCustomer from './pages/Customers/EditCustomer'
 import ViewCustomer from './pages/Customers/ViewCustomer'
 import Invoices from './pages/Invoices'
 import AddInvoice from './pages/Invoices/AddInvoice'
+import ViewInvoice from './pages/Invoices/ViewInvoice'
 import { NAV_ITEMS } from './utils/constants'
 import AddCategory from './pages/Categories/AddCategory'
 import EditCategory from './pages/Categories/EditCategory'
@@ -96,6 +97,7 @@ export default function App() {
 
         <Route path="/invoices" element={<Invoices />} />
         <Route path="/invoices/new" element={<AddInvoice />} />
+        <Route path="/invoices/:id" element={<ViewInvoice />} />
 
         <Route
           path="/users"

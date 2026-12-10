@@ -7,6 +7,7 @@ import Pagination from '../../components/common/Pagination'
 import { useInvoicesPage } from '../../hooks/useInvoices'
 import { downloadInvoicePdf } from '../../services/invoiceService'
 import { getInvoiceColumns } from './invoiceColumns'
+import InvoicePreviewModal from './InvoicePreviewModal'
 
 const mapInvoice = (invoice) => ({
   ...invoice,
@@ -23,6 +24,8 @@ export default function Invoices() {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
   const [downloadingIds, setDownloadingIds] = useState(() => new Set())
+  const [previewInvoice, setPreviewInvoice] = useState(null)
+  const [previewLoadingId, setPreviewLoadingId] = useState(null)
 
   const listParams = useMemo(() => {
     const params = { page, limit: pageSize }
@@ -96,6 +99,22 @@ export default function Invoices() {
     }
   }, [downloadingIds])
 
+  const handlePreview = useCallback((invoice) => {
+    setPreviewInvoice(invoice)
+    setPreviewLoadingId(invoice.id)
+  }, [])
+
+  const handlePreviewClose = () => {
+    setPreviewInvoice(null)
+    setPreviewLoadingId(null)
+  }
+
+  const handlePreviewLoadingChange = useCallback(
+    (isLoading) =>
+      setPreviewLoadingId(isLoading ? previewInvoice?.id ?? null : null),
+    [previewInvoice?.id]
+  )
+
   const pageNumbers = Array.from(
     { length: Math.min(3, totalPages) },
     (_, index) => {
@@ -113,8 +132,11 @@ export default function Invoices() {
         pageSize,
         onDownload: handleDownload,
         downloadingIds,
+        onPreview: handlePreview,
+        previewLoadingId,
+        navigate,
       }),
-    [currentPage, pageSize, handleDownload]
+    [currentPage, pageSize, handleDownload, handlePreview, previewLoadingId, navigate]
   )
 
   return (
@@ -158,6 +180,7 @@ export default function Invoices() {
           errorMessage={error?.message}
           emptyText="No invoices found"
           minWidth={960}
+          onRowClick={(invoice) => navigate(`/invoices/${invoice.id}`)}
         />
 
         <Pagination
@@ -173,6 +196,14 @@ export default function Invoices() {
           onPageSizeChange={handlePageSizeChange}
         />
       </div>
+
+      {previewInvoice && (
+        <InvoicePreviewModal
+          invoice={previewInvoice}
+          onClose={handlePreviewClose}
+          onLoadingChange={handlePreviewLoadingChange}
+        />
+      )}
     </div>
   )
 }

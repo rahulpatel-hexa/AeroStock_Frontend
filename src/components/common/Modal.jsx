@@ -1,6 +1,13 @@
 import { X } from 'lucide-react'
 
-export default function Modal({ open, title, onClose, children }) {
+const sizeClasses = {
+  sm: 'max-w-sm',
+  md: 'max-w-md',
+  lg: 'max-w-4xl',
+  xl: 'max-w-6xl',
+}
+
+export default function Modal({ open, title, onClose, children, size = 'md' }) {
   if (!open) return null
 
   return (
@@ -9,7 +16,7 @@ export default function Modal({ open, title, onClose, children }) {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
+        className={`w-full ${sizeClasses[size] ?? sizeClasses.md} rounded-2xl bg-white p-6 shadow-xl`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">

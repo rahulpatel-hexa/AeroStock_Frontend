@@ -1,11 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
-import { createInvoice, getInvoices } from '../services/invoiceService'
+import {
+  createInvoice,
+  getInvoice,
+  getInvoices,
+} from '../services/invoiceService'
 
 export const useInvoicesPage = (params = {}) =>
   useQuery({
     queryKey: ['invoices', 'page', params],
     queryFn: () => getInvoices(params),
+  })
+
+export const useInvoice = (id) =>
+  useQuery({
+    queryKey: ['invoices', id],
+    queryFn: () => getInvoice(id),
+    enabled: !!id,
   })
 
 export const useCreateInvoice = () => {

@@ -1,4 +1,4 @@
-import { Download, Eye, LoaderCircle, Pencil } from 'lucide-react'
+import { Download, Eye, LoaderCircle } from 'lucide-react'
 
 const formatDate = (value) => {
   if (!value) return '—'
@@ -34,6 +34,9 @@ export function getInvoiceColumns({
   pageSize,
   onDownload,
   downloadingIds,
+  onPreview,
+  previewLoadingId,
+  navigate,
 }) {
   return [
     {
@@ -106,6 +109,23 @@ export function getInvoiceColumns({
         <div className="flex items-center justify-end gap-4">
           <button
             type="button"
+            onClick={() => onPreview(row.original)}
+            disabled={previewLoadingId === row.original.id}
+            title="Preview Invoice"
+            aria-label="Preview Invoice"
+            className="text-sm font-semibold text-slate-500 hover:text-[#6c5ce7] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {previewLoadingId === row.original.id ? (
+              <span className="inline-flex items-center gap-1.5">
+                <LoaderCircle size={15} className="animate-spin" />
+                Preview
+              </span>
+            ) : (
+              'Preview'
+            )}
+          </button>
+          <button
+            type="button"
             onClick={() => onDownload(row.original)}
             disabled={downloadingIds.has(row.original.id)}
             title="Download Invoice"
@@ -128,9 +148,9 @@ export function getInvoiceColumns({
           </button> */}
           <button
             type="button"
-            disabled
-            title="Invoice details are not available yet"
-            className="flex items-center gap-1.5 text-sm font-semibold text-slate-300"
+            onClick={() => navigate(`/invoices/${row.original.id}`)}
+            title="View Invoice"
+            className="flex items-center gap-1.5 text-sm font-semibold text-[#6c5ce7] hover:text-[#5a4bd1]"
           >
             <Eye size={15} /> View
           </button>
