@@ -1,0 +1,463 @@
+import { useEffect, useMemo } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useFieldArray, useForm } from 'react-hook-form'
+import { ArrowLeft, Plus, Trash2 } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import FormField from '../../components/common/FormField'
+import { useCustomersPage } from '../../hooks/useCustomers'
+import { useCreateInvoice } from '../../hooks/useInvoices'
+import { useInventoryItems } from '../../hooks/useInventory'
+import { invoiceSchema } from '../../schemas/invoiceSchema'
+import { inputClass } from '../../utils/helpers'
+
+const PAYMENT_METHODS = ['CASH', 'UPI', 'CARD', 'BANK_TRANSFER']
+
+const getToday = () => {
+  const today = new Date()
+  const year = today.getFullYear()
+  const month = String(today.getMonth() + 1).padStart(2, '0')
+  const date = String(today.getDate()).padStart(2, '0')
+  return `${year}-${month}-${date}`
+}
+
+const formatCurrency = (value) =>
+  Number(value || 0).toLocaleString('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+  })
+
+export default function AddInvoice() {
+  const navigate = useNavigate()
+  const createInvoice = useCreateInvoice()
+  const {
+    data: customerData,
+    isLoading: customersLoading,
+    isError: customersError,
+    error: customersQueryError,
+  } = useCustomersPage({ page: 1, limit: 100 })
+  const {
+    data: inventoryData,
+    isLoading: inventoryLoading,
+    isError: inventoryError,
+    error: inventoryQueryError,
+  } = useInventoryItems({ page: 1, limit: 100 })
+
+  const customers = useMemo(
+    () => (customerData?.items ?? []).filter((customer) => customer.isActive),
+    [customerData?.items]
+  )
+  const inventoryItems = useMemo(
+    () => (inventoryData?.items ?? []).filter((item) => item.isActive),
+    [inventoryData?.items]
+  )
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    setValue,
+    watch,
+    formState: { errors },
+  } = useForm({
+    resolver: zodResolver(invoiceSchema),
+    defaultValues: {
+      customerId: '',
+      invoiceDate: getToday(),
+      phone: '',
+      billingAddress: '',
+      items: [{ inventoryItemId: '', quantity: '1', unitPrice: '' }],
+      paidAmount: '',
+      paymentMethod: '',
+    },
+  })
+
+  const { fields, append, remove } = useFieldArray({
+    control,
+    name: 'items',
+  })
+
+  const selectedCustomerId = watch('customerId')
+  const itemRows = watch('items')
+  const paidAmount = Number(watch('paidAmount') || 0)
+  const selectedCustomer = customers.find(
+    (customer) => String(customer.id) === selectedCustomerId
+  )
+
+  useEffect(() => {
+    setValue('phone', selectedCustomer?.phone ?? '')
+    setValue('billingAddress', selectedCustomer?.address ?? '')
+  }, [selectedCustomer, setValue])
+
+  const selectedItemIds = new Set(
+    itemRows
+      .map((row) => row.inventoryItemId)
+      .filter(Boolean)
+  )
+  const totalAmount = itemRows.reduce((total, row) => {
+    const quantity = Number(row.quantity)
+    const unitPrice = Number(row.unitPrice)
+    if (!Number.isFinite(quantity) || !Number.isFinite(unitPrice)) {
+      return total
+    }
+    return total + quantity * unitPrice
+  }, 0)
+  const balance = Math.max(0, totalAmount - paidAmount)
+
+  const handleItemChange = (index, inventoryItemId) => {
+    setValue(`items.${index}.inventoryItemId`, inventoryItemId, {
+      shouldValidate: true,
+    })
+
+    const selectedItem = inventoryItems.find(
+      (item) => String(item.id) === inventoryItemId
+    )
+    setValue(
+      `items.${index}.unitPrice`,
+      selectedItem?.askingPrice == null
+        ? ''
+        : String(selectedItem.askingPrice),
+      { shouldValidate: true }
+    )
+  }
+
+  const onSubmit = async (values) => {
+    const received = Number(values.paidAmount || 0)
+    const payload = {
+      customerId: Number(values.customerId),
+      invoiceDate: values.invoiceDate,
+      items: values.items.map((item) => ({
+        inventoryItemId: Number(item.inventoryItemId),
+        quantity: Number(item.quantity),
+        unitPrice: Number(item.unitPrice),
+      })),
+      paidAmount: received,
+    }
+
+    if (received > 0) {
+      payload.paymentMethod = values.paymentMethod
+    }
+
+    try {
+      await createInvoice.mutateAsync(payload)
+      navigate('/invoices')
+    } catch {
+      return
+    }
+  }
+
+  const lookupError =
+    customersError || inventoryError
+      ? customersQueryError?.message ||
+        inventoryQueryError?.message ||
+        'Unable to load invoice options'
+      : ''
+  const lookupLoading = customersLoading || inventoryLoading
+  const isSaving = createInvoice.isPending
+
+  return (
+    <div>
+      <Link
+        to="/invoices"
+        className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-[#6c5ce7]"
+      >
+        <ArrowLeft size={16} /> Back to Invoices
+      </Link>
+
+      <h1 className="text-2xl font-bold text-slate-800">Add Invoice</h1>
+      <p className="mb-6 mt-1 text-sm text-slate-500">
+        Enter invoice details and items
+      </p>
+
+      {lookupError && (
+        <p className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
+          {lookupError}
+        </p>
+      )}
+
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        noValidate
+        className="rounded-2xl border border-slate-200 bg-white p-6"
+      >
+        <h2 className="mb-4 text-lg font-bold text-slate-800">
+          Invoice Information
+        </h2>
+
+        <div className="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
+          <FormField
+            label="Customer"
+            required
+            error={errors.customerId}
+          >
+            <select
+              className={inputClass(errors.customerId)}
+              disabled={lookupLoading || customersError}
+              {...register('customerId')}
+            >
+              <option value="">
+                {lookupLoading ? 'Loading customers...' : 'Select customer'}
+              </option>
+              {customers.map((customer) => (
+                <option key={customer.id} value={String(customer.id)}>
+                  {customer.name}
+                </option>
+              ))}
+            </select>
+          </FormField>
+
+          <FormField
+            label="Invoice Date"
+            required
+            error={errors.invoiceDate}
+          >
+            <input
+              type="date"
+              className={inputClass(errors.invoiceDate)}
+              {...register('invoiceDate')}
+            />
+          </FormField>
+
+          <FormField label="Phone">
+            <input
+              placeholder="Select a customer"
+              className={inputClass(false)}
+              {...register('phone')}
+            />
+          </FormField>
+
+          <FormField label="Billing Address" className="md:col-span-2">
+            <textarea
+              rows={3}
+              placeholder="Select a customer"
+              className={inputClass(false)}
+              {...register('billingAddress')}
+            />
+          </FormField>
+        </div>
+
+        <div className="mt-8 border-t border-slate-100 pt-6">
+          <div className="mb-4 flex items-center justify-between gap-4">
+            <div>
+              <h2 className="text-lg font-bold text-slate-800">Items</h2>
+              <p className="mt-1 text-xs text-slate-500">
+                Add one or more invoice items
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                append({ inventoryItemId: '', quantity: '1', unitPrice: '' })
+              }
+              disabled={lookupLoading || inventoryError}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#6c5ce7] px-4 py-2 text-sm font-semibold text-[#6c5ce7] hover:bg-[#f4f2ff] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Plus size={16} /> Add Item
+            </button>
+          </div>
+
+          <div className="overflow-x-auto">
+            <div className="min-w-[760px]">
+              <div className="grid grid-cols-[minmax(230px,2fr)_110px_140px_140px_52px] gap-3 border-b border-slate-100 pb-3 text-xs font-semibold uppercase text-slate-400">
+                <span>Item</span>
+                <span>Qty</span>
+                <span>Price</span>
+                <span>Amount</span>
+                <span />
+              </div>
+
+              <div className="divide-y divide-slate-100">
+                {fields.map((field, index) => {
+                  const row = itemRows[index] ?? {}
+                  const quantity = Number(row.quantity)
+                  const unitPrice = Number(row.unitPrice)
+                  const amount =
+                    Number.isFinite(quantity) && Number.isFinite(unitPrice)
+                      ? quantity * unitPrice
+                      : 0
+                  const itemError = errors.items?.[index]
+
+                  return (
+                    <div
+                      key={field.id}
+                      className="grid grid-cols-[minmax(230px,2fr)_110px_140px_140px_52px] gap-3 py-4"
+                    >
+                      <div>
+                        <select
+                          className={inputClass(itemError?.inventoryItemId)}
+                          disabled={lookupLoading || inventoryError}
+                          {...register(`items.${index}.inventoryItemId`)}
+                          onChange={(event) =>
+                            handleItemChange(index, event.target.value)
+                          }
+                        >
+                          <option value="">
+                            {lookupLoading
+                              ? 'Loading items...'
+                              : 'Select item'}
+                          </option>
+                          {inventoryItems.map((item) => {
+                            const itemId = String(item.id)
+                            const isUsed =
+                              selectedItemIds.has(itemId) &&
+                              itemId !== row.inventoryItemId
+                            return (
+                              <option
+                                key={item.id}
+                                value={itemId}
+                                disabled={isUsed}
+                              >
+                                {item.name}
+                              </option>
+                            )
+                          })}
+                        </select>
+                        {itemError?.inventoryItemId && (
+                          <p className="mt-1 text-xs text-red-500">
+                            {itemError.inventoryItemId.message}
+                          </p>
+                        )}
+                      </div>
+
+                      <div>
+                        <input
+                          type="number"
+                          min="1"
+                          step="1"
+                          className={inputClass(itemError?.quantity)}
+                          {...register(`items.${index}.quantity`)}
+                        />
+                        {itemError?.quantity && (
+                          <p className="mt-1 text-xs text-red-500">
+                            {itemError.quantity.message}
+                          </p>
+                        )}
+                      </div>
+
+                      <div>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          className={inputClass(itemError?.unitPrice)}
+                          {...register(`items.${index}.unitPrice`)}
+                        />
+                        {itemError?.unitPrice && (
+                          <p className="mt-1 text-xs text-red-500">
+                            {itemError.unitPrice.message}
+                          </p>
+                        )}
+                      </div>
+
+                      <input
+                        readOnly
+                        value={formatCurrency(amount)}
+                        className="h-[42px] rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-600 outline-none"
+                      />
+
+                      <button
+                        type="button"
+                        onClick={() => remove(index)}
+                        disabled={fields.length === 1}
+                        aria-label={`Remove item ${index + 1}`}
+                        className="flex h-[42px] items-center justify-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        <Trash2 size={17} />
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
+
+          {errors.items?.message && (
+            <p className="mt-2 text-xs text-red-500">{errors.items.message}</p>
+          )}
+          {errors.items?.root?.message && (
+            <p className="mt-2 text-xs text-red-500">
+              {errors.items.root.message}
+            </p>
+          )}
+        </div>
+
+        <div className="mt-8 border-t border-slate-100 pt-6">
+          <h2 className="mb-4 text-lg font-bold text-slate-800">Payment</h2>
+
+          <div className="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
+            <FormField label="Total Amount">
+              <input
+                readOnly
+                value={formatCurrency(totalAmount)}
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-600 outline-none"
+              />
+            </FormField>
+
+            <FormField label="Received" error={errors.paidAmount}>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="0.00"
+                className={inputClass(errors.paidAmount)}
+                {...register('paidAmount')}
+              />
+            </FormField>
+
+            <FormField label="Grand Total">
+              <input
+                readOnly
+                value={formatCurrency(totalAmount)}
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-800 outline-none"
+              />
+            </FormField>
+
+            <FormField label="Balance">
+              <input
+                readOnly
+                value={formatCurrency(balance)}
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-800 outline-none"
+              />
+            </FormField>
+
+            {paidAmount > 0 && (
+              <FormField
+                label="Payment Method"
+                required
+                error={errors.paymentMethod}
+              >
+                <select
+                  className={inputClass(errors.paymentMethod)}
+                  {...register('paymentMethod')}
+                >
+                  <option value="">Select payment method</option>
+                  {PAYMENT_METHODS.map((method) => (
+                    <option key={method} value={method}>
+                      {method.replace('_', ' ')}
+                    </option>
+                  ))}
+                </select>
+              </FormField>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-8 flex justify-end gap-3">
+          <button
+            type="button"
+            onClick={() => navigate('/invoices')}
+            className="rounded-lg border border-slate-200 bg-white px-6 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={isSaving || lookupLoading || customersError || inventoryError}
+            className="rounded-lg bg-[#6c5ce7] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#5b4bd6] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isSaving ? 'Saving...' : 'Save Invoice'}
+          </button>
+        </div>
+      </form>
+    </div>
+  )
+}

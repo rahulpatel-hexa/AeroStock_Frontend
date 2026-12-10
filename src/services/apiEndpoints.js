@@ -22,6 +22,10 @@ const API = {
     CREATE: '/customers',
     UPDATE: (id) => `/customers/${id}`,
   },
+  INVOICES: {
+    LIST: '/invoices',
+    CREATE: '/invoices',
+  },
   CATEGORIES: {
     LIST: '/categories',
     ALL: '/categories/all',

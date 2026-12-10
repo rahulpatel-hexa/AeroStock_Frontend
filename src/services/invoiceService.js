@@ -1,0 +1,30 @@
+import api from './api'
+import API from './apiEndpoints'
+
+const unwrapList = (payload) => {
+  if (Array.isArray(payload)) return { items: payload, pagination: {} }
+
+  return {
+    items: payload?.items ?? payload?.invoices ?? [],
+    pagination: payload?.pagination ?? {},
+  }
+}
+
+export const getInvoices = async (params = {}) => {
+  try {
+    const { data } = await api.get(API.INVOICES.LIST, {
+      params: { page: 1, limit: 10, ...params },
+    })
+    return unwrapList(data.data)
+  } catch (error) {
+    if (error.status === 404) {
+      return { items: [], pagination: {} }
+    }
+    throw error
+  }
+}
+
+export const createInvoice = async (payload) => {
+  const { data } = await api.post(API.INVOICES.CREATE, payload)
+  return data.data.invoice ?? data.data
+}
