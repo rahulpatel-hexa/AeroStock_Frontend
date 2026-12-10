@@ -6,6 +6,7 @@ import {
   BarChart3,
   Settings,
   Users,
+  Contact,
 } from 'lucide-react'
 
 export const NAV_ITEMS = [
@@ -13,6 +14,7 @@ export const NAV_ITEMS = [
   { label: 'Inventory', path: '/inventory', icon: Package },
   { label: 'Categories', path: '/categories', icon: Layers },
   { label: 'Stock History', path: '/stock-history', icon: History },
+  { label: 'Customers', path: '/customers', icon: Contact },
   { label: 'Reports', path: '/reports', icon: BarChart3 },
   { label: 'Users', path: '/users', icon: Users },
   { label: 'Settings', path: '/settings', icon: Settings },

@@ -18,6 +18,10 @@ import Users from './pages/Users'
 import AddUser from './pages/Users/AddUser'
 import EditUser from './pages/Users/EditUser'
 import ViewUser from './pages/Users/ViewUser'
+import Customers from './pages/Customers'
+import AddCustomer from './pages/Customers/AddCustomer'
+import EditCustomer from './pages/Customers/EditCustomer'
+import ViewCustomer from './pages/Customers/ViewCustomer'
 import { NAV_ITEMS } from './utils/constants'
 import AddCategory from './pages/Categories/AddCategory'
 import EditCategory from './pages/Categories/EditCategory'
@@ -36,6 +40,7 @@ const REAL_PAGES = [
   '/categories',
   '/inventory',
   '/stock-history',
+  '/customers',
   '/reports',
   '/users',
   '/settings',
@@ -80,6 +85,11 @@ export default function App() {
         <Route path="/stock-history" element={<StockHistory />} />
 
         <Route path="/reports" element={<Reports />} />
+
+        <Route path="/customers" element={<Customers />} />
+        <Route path="/customers/new" element={<AddCustomer />} />
+        <Route path="/customers/:id/edit" element={<EditCustomer />} />
+        <Route path="/customers/:id" element={<ViewCustomer />} />
 
         <Route
           path="/users"

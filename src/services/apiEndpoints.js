@@ -16,6 +16,12 @@ const API = {
     ACTIVATE: (id) => `/users/${id}/activate`,
     DEACTIVATE: (id) => `/users/${id}/deactivate`,
   },
+  CUSTOMERS: {
+    LIST: '/customers',
+    DETAIL: (id) => `/customers/${id}`,
+    CREATE: '/customers',
+    UPDATE: (id) => `/customers/${id}`,
+  },
   CATEGORIES: {
     LIST: '/categories',
     ALL: '/categories/all',
