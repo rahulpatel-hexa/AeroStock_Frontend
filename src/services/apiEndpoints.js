@@ -25,6 +25,7 @@ const API = {
   INVOICES: {
     LIST: '/invoices',
     CREATE: '/invoices',
+    PDF: (id) => `/invoices/${id}/pdf`,
   },
   CATEGORIES: {
     LIST: '/categories',

@@ -28,3 +28,24 @@ export const createInvoice = async (payload) => {
   const { data } = await api.post(API.INVOICES.CREATE, payload)
   return data.data.invoice ?? data.data
 }
+
+export const downloadInvoicePdf = async (id) => {
+  try {
+    const { data } = await api.get(API.INVOICES.PDF(id), {
+      responseType: 'blob',
+    })
+    return data
+  } catch (error) {
+    const responseData = error.response?.data
+    if (!(responseData instanceof Blob)) throw error
+
+    let payload
+    try {
+      payload = JSON.parse(await responseData.text())
+    } catch {
+      throw error
+    }
+
+    throw new Error(payload?.message || error.message)
+  }
+}

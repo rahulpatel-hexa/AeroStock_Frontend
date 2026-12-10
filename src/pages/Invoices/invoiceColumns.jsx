@@ -1,4 +1,4 @@
-import { Eye, Pencil } from 'lucide-react'
+import { Download, Eye, LoaderCircle, Pencil } from 'lucide-react'
 
 const formatDate = (value) => {
   if (!value) return '—'
@@ -29,7 +29,12 @@ const paymentStatusClass = {
   UNPAID: 'bg-rose-50 text-rose-700',
 }
 
-export function getInvoiceColumns({ currentPage, pageSize }) {
+export function getInvoiceColumns({
+  currentPage,
+  pageSize,
+  onDownload,
+  downloadingIds,
+}) {
   return [
     {
       header: 'SN',
@@ -95,18 +100,32 @@ export function getInvoiceColumns({ currentPage, pageSize }) {
     },
     {
       header: 'Actions',
-      size: 150,
+      size: 180,
       meta: { align: 'right', stopRowClick: true, noTruncate: true, isActions: true },
-      cell: () => (
+      cell: ({ row }) => (
         <div className="flex items-center justify-end gap-4">
           <button
+            type="button"
+            onClick={() => onDownload(row.original)}
+            disabled={downloadingIds.has(row.original.id)}
+            title="Download Invoice"
+            aria-label="Download Invoice"
+            className="flex items-center justify-center rounded-lg p-2 text-sm font-semibold text-slate-500 hover:bg-slate-100 hover:text-[#6c5ce7] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {downloadingIds.has(row.original.id) ? (
+              <LoaderCircle size={15} className="animate-spin" />
+            ) : (
+              <Download size={15} />
+            )}
+          </button>
+          {/* <button
             type="button"
             disabled
             title="Invoice editing is not available yet"
             className="flex items-center gap-1.5 text-sm font-semibold text-slate-300"
           >
             <Pencil size={15} /> Edit
-          </button>
+          </button> */}
           <button
             type="button"
             disabled

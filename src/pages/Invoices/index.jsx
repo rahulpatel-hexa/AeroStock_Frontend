@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import toast from 'react-hot-toast'
 import DataTable from '../../components/common/DataTable'
 import Pagination from '../../components/common/Pagination'
 import { useInvoicesPage } from '../../hooks/useInvoices'
+import { downloadInvoicePdf } from '../../services/invoiceService'
 import { getInvoiceColumns } from './invoiceColumns'
 
 const mapInvoice = (invoice) => ({
@@ -20,6 +22,7 @@ export default function Invoices() {
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
+  const [downloadingIds, setDownloadingIds] = useState(() => new Set())
 
   const listParams = useMemo(() => {
     const params = { page, limit: pageSize }
@@ -60,6 +63,39 @@ export default function Invoices() {
     setPage(1)
   }
 
+  const handleDownload = useCallback(async (invoice) => {
+    if (downloadingIds.has(invoice.id)) return
+
+    setDownloadingIds((currentIds) => {
+      const nextIds = new Set(currentIds)
+      nextIds.add(invoice.id)
+      return nextIds
+    })
+
+    let downloadUrl
+    let link
+
+    try {
+      const blob = await downloadInvoicePdf(invoice.id)
+      downloadUrl = window.URL.createObjectURL(blob)
+      link = document.createElement('a')
+      link.href = downloadUrl
+      link.download = `${invoice.invoiceNumber || 'invoice'}.pdf`
+      document.body.appendChild(link)
+      link.click()
+    } catch (downloadError) {
+      toast.error(downloadError.message || 'Failed to download invoice')
+    } finally {
+      link?.remove()
+      if (downloadUrl) window.URL.revokeObjectURL(downloadUrl)
+      setDownloadingIds((currentIds) => {
+        const nextIds = new Set(currentIds)
+        nextIds.delete(invoice.id)
+        return nextIds
+      })
+    }
+  }, [downloadingIds])
+
   const pageNumbers = Array.from(
     { length: Math.min(3, totalPages) },
     (_, index) => {
@@ -71,8 +107,14 @@ export default function Invoices() {
   )
 
   const columns = useMemo(
-    () => getInvoiceColumns({ currentPage, pageSize }),
-    [currentPage, pageSize]
+    () =>
+      getInvoiceColumns({
+        currentPage,
+        pageSize,
+        onDownload: handleDownload,
+        downloadingIds,
+      }),
+    [currentPage, pageSize, handleDownload]
   )
 
   return (

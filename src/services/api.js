@@ -28,6 +28,7 @@ api.interceptors.response.use(
       error.response?.data?.message || error.message || 'Something went wrong'
     const apiError = new Error(message)
     apiError.status = error.response?.status
+    apiError.response = error.response
 
     return Promise.reject(apiError)
   }
