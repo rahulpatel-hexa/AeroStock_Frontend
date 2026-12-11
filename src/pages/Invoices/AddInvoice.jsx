@@ -87,6 +87,12 @@ export default function AddInvoice() {
   const selectedCustomer = customers.find(
     (customer) => String(customer.id) === selectedCustomerId
   )
+  const getAvailableQty = (inventoryItemId) => {
+    const inventoryItem = inventoryItems.find(
+      (item) => String(item.id) === String(inventoryItemId)
+    )
+    return Number(inventoryItem?.quantityOnHand ?? 0)
+  }
 
   useEffect(() => {
     setValue('phone', selectedCustomer?.phone ?? '')
@@ -124,6 +130,14 @@ export default function AddInvoice() {
     return total + quantity * unitPrice
   }, 0)
   const balance = Math.max(0, totalAmount - paidAmount)
+  const hasOverQty = itemRows.some((row) => {
+    const quantity = Number(row.quantity)
+    return (
+      Boolean(row.inventoryItemId) &&
+      Number.isFinite(quantity) &&
+      quantity > getAvailableQty(row.inventoryItemId)
+    )
+  })
 
   const handleItemChange = (index, inventoryItemId) => {
     setValue(`items.${index}.inventoryItemId`, inventoryItemId, {
@@ -155,6 +169,19 @@ export default function AddInvoice() {
   }
 
   const onSubmit = async (values) => {
+    const hasOverQty = values.items.some((item) => {
+      const quantity = Number(item.quantity)
+      return (
+        Number.isFinite(quantity) &&
+        quantity > getAvailableQty(item.inventoryItemId)
+      )
+    })
+
+    if (hasOverQty) {
+      toast.error('Quantity exceeds available stock')
+      return
+    }
+
     const received = Number(values.paidAmount || 0)
     const payload = {
       customerId: Number(values.customerId),
@@ -327,6 +354,11 @@ export default function AddInvoice() {
                       ? quantity * unitPrice
                       : 0
                   const itemError = errors.items?.[index]
+                  const available = getAvailableQty(row.inventoryItemId)
+                  const isOverQty =
+                    Boolean(row.inventoryItemId) &&
+                    Number.isFinite(quantity) &&
+                    quantity > available
 
                   return (
                     <div
@@ -374,13 +406,20 @@ export default function AddInvoice() {
                         <input
                           type="number"
                           min="1"
+                          max={available}
                           step="1"
-                          className={inputClass(itemError?.quantity)}
+                          className={inputClass(itemError?.quantity || isOverQty)}
                           {...register(`items.${index}.quantity`)}
                         />
                         {itemError?.quantity && (
                           <p className="mt-1 text-xs text-red-500">
                             {itemError.quantity.message}
+                          </p>
+                        )}
+                        {isOverQty && (
+                          <p className="mt-1 text-xs text-red-500">
+                            Quantity exceeds available stock. Maximum {available} unit
+                            {available === 1 ? '' : 's'} allowed.
                           </p>
                         )}
                       </div>
@@ -503,7 +542,13 @@ export default function AddInvoice() {
           </button>
           <button
             type="submit"
-            disabled={isSaving || lookupLoading || customersError || inventoryError}
+            disabled={
+              isSaving ||
+              lookupLoading ||
+              customersError ||
+              inventoryError ||
+              hasOverQty
+            }
             className="rounded-lg bg-[#6c5ce7] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#5b4bd6] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSaving ? 'Saving...' : 'Save Invoice'}
