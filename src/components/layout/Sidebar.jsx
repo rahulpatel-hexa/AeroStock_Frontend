@@ -14,12 +14,12 @@ export default function Sidebar() {
             {/* Logo */}
             <div className="flex items-center gap-3 px-6 py-6">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#6c5ce7] text-lg font-bold">
-                    A
+                    MI
                 </div>
                 <div>
-                    <h1 className="text-lg font-bold leading-tight">AeroStock</h1>
-                    <p className="text-[9px] font-semibold tracking-wider text-slate-300">
-                        AVIATION INVENTORY
+                    <h1 className="text-lg font-bold leading-tight">My Inventory</h1>
+                    <p className="text-[10px] font-semibold tracking-wider text-slate-300">
+                        Manage your inventory here
                     </p>
                 </div>
             </div>

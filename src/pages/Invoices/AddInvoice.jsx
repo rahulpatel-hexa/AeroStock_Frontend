@@ -1,14 +1,16 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useFieldArray, useForm } from 'react-hook-form'
 import { ArrowLeft, Plus, Trash2 } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
+import toast from 'react-hot-toast'
 import FormField from '../../components/common/FormField'
 import { useCustomersPage } from '../../hooks/useCustomers'
 import { useCreateInvoice } from '../../hooks/useInvoices'
 import { useInventoryItems } from '../../hooks/useInventory'
 import { invoiceSchema } from '../../schemas/invoiceSchema'
 import { inputClass } from '../../utils/helpers'
+import AddCustomerModal from './AddCustomerModal'
 
 const PAYMENT_METHODS = ['CASH', 'UPI', 'CARD', 'BANK_TRANSFER']
 
@@ -29,11 +31,14 @@ const formatCurrency = (value) =>
 export default function AddInvoice() {
   const navigate = useNavigate()
   const createInvoice = useCreateInvoice()
+  const [isAddCustomerOpen, setIsAddCustomerOpen] = useState(false)
+  const [pendingCustomerId, setPendingCustomerId] = useState(null)
   const {
     data: customerData,
     isLoading: customersLoading,
     isError: customersError,
     error: customersQueryError,
+    refetch: refetchCustomers,
   } = useCustomersPage({ page: 1, limit: 100 })
   const {
     data: inventoryData,
@@ -88,6 +93,23 @@ export default function AddInvoice() {
     setValue('billingAddress', selectedCustomer?.address ?? '')
   }, [selectedCustomer, setValue])
 
+  useEffect(() => {
+  if (!pendingCustomerId) return
+
+  const customerExists = customers.some(
+    (customer) => String(customer.id) === pendingCustomerId
+  )
+
+  if (customerExists) {
+    setValue('customerId', pendingCustomerId, {
+      shouldValidate: true,
+      shouldDirty: true,
+    })
+
+    setPendingCustomerId(null)
+  }
+  }, [customers, pendingCustomerId, setValue])
+
   const selectedItemIds = new Set(
     itemRows
       .map((row) => row.inventoryItemId)
@@ -118,6 +140,18 @@ export default function AddInvoice() {
         : String(selectedItem.askingPrice),
       { shouldValidate: true }
     )
+  }
+
+  const handleCustomerModalClose = () => {
+    setIsAddCustomerOpen(false)
+    setValue('customerId', '')
+  }
+
+  const handleCustomerCreated = async (newCustomer) => {
+    setIsAddCustomerOpen(false)
+    setPendingCustomerId(String(newCustomer.id))
+    await refetchCustomers()
+    toast.success('New customer created successfully')
   }
 
   const onSubmit = async (values) => {
@@ -153,6 +187,7 @@ export default function AddInvoice() {
       : ''
   const lookupLoading = customersLoading || inventoryLoading
   const isSaving = createInvoice.isPending
+  const customerRegistration = register('customerId')
 
   return (
     <div>
@@ -189,20 +224,37 @@ export default function AddInvoice() {
             required
             error={errors.customerId}
           >
-            <select
-              className={inputClass(errors.customerId)}
-              disabled={lookupLoading || customersError}
-              {...register('customerId')}
-            >
-              <option value="">
-                {lookupLoading ? 'Loading customers...' : 'Select customer'}
+          <select
+            className={inputClass(errors.customerId)}
+            disabled={lookupLoading || customersError}
+            {...customerRegistration}
+            onChange={(event) => {
+              if (event.target.value === '__add_customer__') {
+                setIsAddCustomerOpen(true)
+                setValue('customerId', '')
+                return
+              }
+
+              customerRegistration.onChange(event)
+            }}
+          >
+            {/* First option should be empty */}
+            <option value="">
+              {lookupLoading ? 'Loading customers...' : 'Select customer'}
+            </option>
+
+            {/* Add customer option */}
+            <option value="__add_customer__">
+              + Add Customer/Party
+            </option>
+
+            {/* Existing customers */}
+            {customers.map((customer) => (
+              <option key={customer.id} value={String(customer.id)}>
+                {customer.name}
               </option>
-              {customers.map((customer) => (
-                <option key={customer.id} value={String(customer.id)}>
-                  {customer.name}
-                </option>
-              ))}
-            </select>
+            ))}
+          </select>
           </FormField>
 
           <FormField
@@ -458,6 +510,12 @@ export default function AddInvoice() {
           </button>
         </div>
       </form>
+
+      <AddCustomerModal
+        open={isAddCustomerOpen}
+        onClose={handleCustomerModalClose}
+        onCreated={handleCustomerCreated}
+      />
     </div>
   )
 }

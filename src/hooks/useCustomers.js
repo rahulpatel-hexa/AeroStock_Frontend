@@ -20,14 +20,16 @@ export const useCustomer = (id) =>
     enabled: !!id,
   })
 
-export const useCreateCustomer = () => {
+export const useCreateCustomer = ({ showSuccessToast = true } = {}) => {
   const queryClient = useQueryClient()
 
   return useMutation({
     mutationFn: createCustomer,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['customers'] })
-      toast.success('Customer created')
+      if (showSuccessToast) {
+        toast.success('Customer created')
+      }
     },
     onError: (error) => toast.error(error.message),
   })
