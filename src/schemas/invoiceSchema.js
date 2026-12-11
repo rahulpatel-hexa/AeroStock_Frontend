@@ -7,6 +7,8 @@ const requiredNumber = (message) =>
     .min(1, message)
     .refine((value) => Number.isFinite(Number(value)), 'Enter a valid number')
 
+const round2 = (value) => Math.round((value + Number.EPSILON) * 100) / 100
+
 const invoiceItemSchema = z.object({
   inventoryItemId: z.string().trim().min(1, 'Select an item'),
   quantity: requiredNumber('Enter a quantity').refine(
@@ -17,6 +19,7 @@ const invoiceItemSchema = z.object({
     (value) => Number(value) >= 0,
     'Price cannot be negative'
   ),
+  taxPercent: z.enum(['0', '5', '12', '18', '28', '40']),
 })
 
 export const invoiceSchema = z
@@ -69,12 +72,19 @@ export const invoiceSchema = z
     const grandTotal = values.items.reduce((total, item) => {
       const quantity = Number(item.quantity)
       const unitPrice = Number(item.unitPrice)
+      const taxPercent = Number(item.taxPercent)
 
-      if (!Number.isFinite(quantity) || !Number.isFinite(unitPrice)) {
+      if (
+        !Number.isFinite(quantity) ||
+        !Number.isFinite(unitPrice) ||
+        !Number.isFinite(taxPercent)
+      ) {
         return total
       }
 
-      return total + quantity * unitPrice
+      const taxableAmount = quantity * unitPrice
+      const taxAmount = round2((taxableAmount * taxPercent) / 100)
+      return total + taxableAmount + taxAmount
     }, 0)
     const paidAmount = Number(values.paidAmount || 0)
 

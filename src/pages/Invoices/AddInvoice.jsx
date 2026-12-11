@@ -13,6 +13,14 @@ import { inputClass } from '../../utils/helpers'
 import AddCustomerModal from './AddCustomerModal'
 
 const PAYMENT_METHODS = ['CASH', 'UPI', 'CARD', 'BANK_TRANSFER']
+const GST_RATES = [
+  { label: 'None', value: '0' },
+  { label: 'GST 5%', value: '5' },
+  { label: 'GST 12%', value: '12' },
+  { label: 'GST 18%', value: '18' },
+  { label: 'GST 28%', value: '28' },
+  { label: 'GST 40%', value: '40' },
+]
 
 const getToday = () => {
   const today = new Date()
@@ -27,6 +35,8 @@ const formatCurrency = (value) =>
     style: 'currency',
     currency: 'INR',
   })
+
+const round2 = (value) => Math.round((value + Number.EPSILON) * 100) / 100
 
 export default function AddInvoice() {
   const navigate = useNavigate()
@@ -70,7 +80,14 @@ export default function AddInvoice() {
       invoiceDate: getToday(),
       phone: '',
       billingAddress: '',
-      items: [{ inventoryItemId: '', quantity: '1', unitPrice: '' }],
+      items: [
+        {
+          inventoryItemId: '',
+          quantity: '1',
+          unitPrice: '',
+          taxPercent: '0',
+        },
+      ],
       paidAmount: '',
       paymentMethod: '',
     },
@@ -121,7 +138,7 @@ export default function AddInvoice() {
       .map((row) => row.inventoryItemId)
       .filter(Boolean)
   )
-  const totalAmount = itemRows.reduce((total, row) => {
+  const subtotal = itemRows.reduce((total, row) => {
     const quantity = Number(row.quantity)
     const unitPrice = Number(row.unitPrice)
     if (!Number.isFinite(quantity) || !Number.isFinite(unitPrice)) {
@@ -129,7 +146,21 @@ export default function AddInvoice() {
     }
     return total + quantity * unitPrice
   }, 0)
-  const balance = Math.max(0, totalAmount - paidAmount)
+  const totalTax = itemRows.reduce((total, row) => {
+    const quantity = Number(row.quantity)
+    const unitPrice = Number(row.unitPrice)
+    const taxPercent = Number(row.taxPercent)
+    if (
+      !Number.isFinite(quantity) ||
+      !Number.isFinite(unitPrice) ||
+      !Number.isFinite(taxPercent)
+    ) {
+      return total
+    }
+    return total + round2((quantity * unitPrice * taxPercent) / 100)
+  }, 0)
+  const grandTotal = subtotal + totalTax
+  const balance = Math.max(0, grandTotal - paidAmount)
   const hasOverQty = itemRows.some((row) => {
     const quantity = Number(row.quantity)
     return (
@@ -190,6 +221,7 @@ export default function AddInvoice() {
         inventoryItemId: Number(item.inventoryItemId),
         quantity: Number(item.quantity),
         unitPrice: Number(item.unitPrice),
+        taxPercent: Number(item.taxPercent),
       })),
       paidAmount: received,
     }
@@ -325,7 +357,12 @@ export default function AddInvoice() {
             <button
               type="button"
               onClick={() =>
-                append({ inventoryItemId: '', quantity: '1', unitPrice: '' })
+                append({
+                  inventoryItemId: '',
+                  quantity: '1',
+                  unitPrice: '',
+                  taxPercent: '0',
+                })
               }
               disabled={lookupLoading || inventoryError}
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#6c5ce7] px-4 py-2 text-sm font-semibold text-[#6c5ce7] hover:bg-[#f4f2ff] disabled:cursor-not-allowed disabled:opacity-60"
@@ -335,11 +372,18 @@ export default function AddInvoice() {
           </div>
 
           <div className="overflow-x-auto">
-            <div className="min-w-[760px]">
-              <div className="grid grid-cols-[minmax(230px,2fr)_110px_140px_140px_52px] gap-3 border-b border-slate-100 pb-3 text-xs font-semibold uppercase text-slate-400">
+            <div className="min-w-[1000px]">
+              <div className="grid grid-cols-[minmax(230px,2fr)_100px_130px_130px_130px_140px_52px] gap-3 border-b border-slate-100 pb-3 text-xs font-semibold uppercase text-slate-400">
                 <span>Item</span>
                 <span>Qty</span>
                 <span>Price</span>
+                <span className="col-span-2 text-center">
+                  TAX
+                  <span className="mt-1 flex justify-between text-[10px] font-medium normal-case text-slate-400">
+                    <span>in (%)</span>
+                    <span>in (₹)</span>
+                  </span>
+                </span>
                 <span>Amount</span>
                 <span />
               </div>
@@ -353,6 +397,13 @@ export default function AddInvoice() {
                     Number.isFinite(quantity) && Number.isFinite(unitPrice)
                       ? quantity * unitPrice
                       : 0
+                  const taxPercent = Number(row.taxPercent)
+                  const taxAmount =
+                    Number.isFinite(quantity) &&
+                    Number.isFinite(unitPrice) &&
+                    Number.isFinite(taxPercent)
+                      ? round2((quantity * unitPrice * taxPercent) / 100)
+                      : 0
                   const itemError = errors.items?.[index]
                   const available = getAvailableQty(row.inventoryItemId)
                   const isOverQty =
@@ -363,7 +414,7 @@ export default function AddInvoice() {
                   return (
                     <div
                       key={field.id}
-                      className="grid grid-cols-[minmax(230px,2fr)_110px_140px_140px_52px] gap-3 py-4"
+                      className="grid grid-cols-[minmax(230px,2fr)_100px_130px_130px_130px_140px_52px] gap-3 py-4"
                     >
                       <div>
                         <select
@@ -439,6 +490,30 @@ export default function AddInvoice() {
                         )}
                       </div>
 
+                      <div>
+                        <select
+                          className={`${inputClass(itemError?.taxPercent)} min-w-[120px]`}
+                          {...register(`items.${index}.taxPercent`)}
+                        >
+                          {GST_RATES.map((rate) => (
+                            <option key={rate.value} value={rate.value}>
+                              {rate.label}
+                            </option>
+                          ))}
+                        </select>
+                        {itemError?.taxPercent && (
+                          <p className="mt-1 text-xs text-red-500">
+                            {itemError.taxPercent.message}
+                          </p>
+                        )}
+                      </div>
+
+                      <input
+                        readOnly
+                        value={formatCurrency(taxAmount)}
+                        className="h-[42px] rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-600 outline-none"
+                      />
+
                       <input
                         readOnly
                         value={formatCurrency(amount)}
@@ -475,11 +550,27 @@ export default function AddInvoice() {
           <h2 className="mb-4 text-lg font-bold text-slate-800">Payment</h2>
 
           <div className="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
-            <FormField label="Total Amount">
+            <FormField label="Subtotal">
               <input
                 readOnly
-                value={formatCurrency(totalAmount)}
+                value={formatCurrency(subtotal)}
                 className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-600 outline-none"
+              />
+            </FormField>
+
+            <FormField label="Total Tax">
+              <input
+                readOnly
+                value={formatCurrency(totalTax)}
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-600 outline-none"
+              />
+            </FormField>
+
+            <FormField label="Grand Total">
+              <input
+                readOnly
+                value={formatCurrency(grandTotal)}
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-800 outline-none"
               />
             </FormField>
 
@@ -491,14 +582,6 @@ export default function AddInvoice() {
                 placeholder="0.00"
                 className={inputClass(errors.paidAmount)}
                 {...register('paidAmount')}
-              />
-            </FormField>
-
-            <FormField label="Grand Total">
-              <input
-                readOnly
-                value={formatCurrency(totalAmount)}
-                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-800 outline-none"
               />
             </FormField>
 
