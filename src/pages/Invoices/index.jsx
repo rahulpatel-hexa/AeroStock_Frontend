@@ -1,9 +1,10 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import DataTable from '../../components/common/DataTable'
 import Pagination from '../../components/common/Pagination'
+import useDebounce from '../../hooks/useDebounce'
 import { useInvoicesPage } from '../../hooks/useInvoices'
 import { downloadInvoicePdf } from '../../services/invoiceService'
 import { getInvoiceColumns } from './invoiceColumns'
@@ -22,6 +23,9 @@ const mapInvoice = (invoice) => ({
 export default function Invoices() {
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
+  const debouncedSearch = useDebounce(search.trim())
+  const [paymentStatus, setPaymentStatus] = useState('')
+  const [invoiceStatus, setInvoiceStatus] = useState('')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
   const [downloadingIds, setDownloadingIds] = useState(() => new Set())
@@ -30,12 +34,17 @@ export default function Invoices() {
   const [paymentInvoice, setPaymentInvoice] = useState(null)
   const [openActionsInvoiceId, setOpenActionsInvoiceId] = useState(null)
 
+  useEffect(() => {
+    setPage(1)
+  }, [debouncedSearch])
+
   const listParams = useMemo(() => {
     const params = { page, limit: pageSize }
-    const query = search.trim()
-    if (query) params.search = query
+    if (debouncedSearch) params.search = debouncedSearch
+    if (paymentStatus) params.paymentStatus = paymentStatus
+    if (invoiceStatus) params.status = invoiceStatus
     return params
-  }, [page, pageSize, search])
+  }, [page, pageSize, debouncedSearch, paymentStatus, invoiceStatus])
 
   const { data, isLoading, isError, error } = useInvoicesPage(listParams)
   const invoices = useMemo(
@@ -61,8 +70,18 @@ export default function Invoices() {
 
   const handleSearch = (value) => {
     setSearch(value)
+  }
+
+  const handleResetFilters = () => {
+    setSearch('')
+    setPaymentStatus('')
+    setInvoiceStatus('')
     setPage(1)
   }
+
+  const hasActiveFilters = Boolean(
+    search.trim() || paymentStatus || invoiceStatus
+  )
 
   const handlePageSizeChange = (size) => {
     setPageSize(size)
@@ -161,21 +180,59 @@ export default function Invoices() {
         <p className="mt-1 text-sm text-slate-500">Manage invoice records</p>
       </div>
 
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => handleSearch(event.target.value)}
-            placeholder="Search invoice number or customer..."
-            className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-[#6c5ce7] focus:ring-2 focus:ring-[#6c5ce7]/20"
-          />
+      <div className="mb-4 flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center">
+        <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:flex-wrap">
+          <div className="relative min-w-0 flex-1 sm:min-w-[240px]">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => handleSearch(event.target.value)}
+              placeholder="Search invoice number or customer..."
+              className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-[#6c5ce7] focus:ring-2 focus:ring-[#6c5ce7]/20"
+            />
+          </div>
+          <select
+            aria-label="Payment Status"
+            value={paymentStatus}
+            onChange={(event) => {
+              setPaymentStatus(event.target.value)
+              setPage(1)
+            }}
+            className="h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-[#6c5ce7] focus:ring-2 focus:ring-[#6c5ce7]/20 sm:w-auto sm:min-w-[160px]"
+          >
+            <option value="">All</option>
+            <option value="UNPAID">Unpaid</option>
+            <option value="PARTIAL">Partial</option>
+            <option value="PAID">Paid</option>
+          </select>
+          <select
+            aria-label="Invoice Status"
+            value={invoiceStatus}
+            onChange={(event) => {
+              setInvoiceStatus(event.target.value)
+              setPage(1)
+            }}
+            className="h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-[#6c5ce7] focus:ring-2 focus:ring-[#6c5ce7]/20 sm:w-auto sm:min-w-[160px]"
+          >
+            <option value="">All</option>
+            <option value="ISSUED">Issued</option>
+            <option value="CANCELLED">Cancelled</option>
+          </select>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className="h-10 w-full rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-600 hover:bg-slate-50 sm:w-auto"
+            >
+              Reset
+            </button>
+          )}
         </div>
         <button
           type="button"
           onClick={() => navigate('/invoices/new')}
-          className="shrink-0 rounded-xl bg-[#6c5ce7] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#5b4bd6]"
+          className="w-full shrink-0 rounded-xl bg-[#6c5ce7] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#5b4bd6] lg:w-auto"
         >
           + Add Invoice
         </button>

@@ -30,6 +30,12 @@ const paymentStatusClass = {
   UNPAID: 'bg-rose-50 text-rose-700',
 }
 
+const invoiceStatusClass = {
+  ISSUED: 'bg-blue-50 text-blue-700',
+  CANCELLED: 'bg-rose-50 text-rose-700',
+  DRAFT: 'bg-slate-100 text-slate-600',
+}
+
 export function getInvoiceColumns({
   currentPage,
   pageSize,
@@ -108,6 +114,22 @@ export function getInvoiceColumns({
           <span
             className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
               paymentStatusClass[status] ?? 'bg-slate-100 text-slate-600'
+            }`}
+          >
+            {status || '—'}
+          </span>
+        )
+      },
+    },
+    {
+      header: 'Status',
+      accessorKey: 'status',
+      cell: ({ getValue }) => {
+        const status = getValue()
+        return (
+          <span
+            className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
+              invoiceStatusClass[status] ?? 'bg-slate-100 text-slate-600'
             }`}
           >
             {status || '—'}
