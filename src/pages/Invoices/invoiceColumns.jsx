@@ -1,4 +1,5 @@
-import { Download, Eye, LoaderCircle } from 'lucide-react'
+import { Eye, LoaderCircle } from 'lucide-react'
+import InvoiceActionsMenu from './InvoiceActionsMenu'
 
 const formatDate = (value) => {
   if (!value) return '—'
@@ -36,6 +37,9 @@ export function getInvoiceColumns({
   downloadingIds,
   onPreview,
   previewLoadingId,
+  onAddPayment,
+  openActionsInvoiceId,
+  onActionsMenuChange,
   navigate,
 }) {
   return [
@@ -86,6 +90,16 @@ export function getInvoiceColumns({
       ),
     },
     {
+      header: 'Balance',
+      accessorKey: 'balance',
+      meta: { align: 'right' },
+      cell: ({ row }) => {
+        const balance =
+          Number(row.original.grandTotal) - Number(row.original.paidAmount)
+        return <span className="text-slate-700">{formatAmount(balance)}</span>
+      },
+    },
+    {
       header: 'Payment Status',
       accessorKey: 'paymentStatus',
       cell: ({ getValue }) => {
@@ -103,59 +117,40 @@ export function getInvoiceColumns({
     },
     {
       header: 'Actions',
-      size: 180,
+      size: 120,
       meta: { align: 'right', stopRowClick: true, noTruncate: true, isActions: true },
-      cell: ({ row }) => (
-        <div className="flex items-center justify-end gap-4">
-          <button
-            type="button"
-            onClick={() => onPreview(row.original)}
-            disabled={previewLoadingId === row.original.id}
-            title="Preview Invoice"
-            aria-label="Preview Invoice"
-            className="text-sm font-semibold text-slate-500 hover:text-[#6c5ce7] disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {previewLoadingId === row.original.id ? (
-              <span className="inline-flex items-center gap-1.5">
-                <LoaderCircle size={15} className="animate-spin" />
-                Preview
-              </span>
-            ) : (
-              'Preview'
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => onDownload(row.original)}
-            disabled={downloadingIds.has(row.original.id)}
-            title="Download Invoice"
-            aria-label="Download Invoice"
-            className="flex items-center justify-center rounded-lg p-2 text-sm font-semibold text-slate-500 hover:bg-slate-100 hover:text-[#6c5ce7] disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {downloadingIds.has(row.original.id) ? (
-              <LoaderCircle size={15} className="animate-spin" />
-            ) : (
-              <Download size={15} />
-            )}
-          </button>
-          {/* <button
-            type="button"
-            disabled
-            title="Invoice editing is not available yet"
-            className="flex items-center gap-1.5 text-sm font-semibold text-slate-300"
-          >
-            <Pencil size={15} /> Edit
-          </button> */}
-          <button
-            type="button"
-            onClick={() => navigate(`/invoices/${row.original.id}`)}
-            title="View Invoice"
-            className="flex items-center gap-1.5 text-sm font-semibold text-[#6c5ce7] hover:text-[#5a4bd1]"
-          >
-            <Eye size={15} /> View
-          </button>
-        </div>
-      ),
+      cell: ({ row }) => {
+        const invoice = row.original
+        return (
+          <div className="flex items-center justify-end gap-1">
+            <button
+              type="button"
+              onClick={() => onPreview(invoice)}
+              disabled={previewLoadingId === invoice.id}
+              title="Preview invoice"
+              aria-label="Preview invoice"
+              className="flex size-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-[#6c5ce7] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {previewLoadingId === invoice.id ? (
+                <LoaderCircle size={18} className="animate-spin" />
+              ) : (
+                <Eye size={18} />
+              )}
+            </button>
+            <InvoiceActionsMenu
+              invoice={invoice}
+              open={openActionsInvoiceId === invoice.id}
+              onOpenChange={(open) =>
+                onActionsMenuChange(open ? invoice.id : null)
+              }
+              onView={() => navigate(`/invoices/${invoice.id}`)}
+              onAddPayment={() => onAddPayment(invoice)}
+              onDownload={() => onDownload(invoice)}
+              isDownloading={downloadingIds.has(invoice.id)}
+            />
+          </div>
+        )
+      },
     },
   ]
 }

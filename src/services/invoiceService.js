@@ -29,6 +29,11 @@ export const createInvoice = async (payload) => {
   return data.data.invoice ?? data.data
 }
 
+export const addInvoicePayment = async (id, payload) => {
+  const { data } = await api.post(API.INVOICES.PAYMENTS(id), payload)
+  return data.data
+}
+
 export const getInvoice = async (id) => {
   const { data } = await api.get(API.INVOICES.DETAIL(id))
   return data.data.invoice ?? data.data

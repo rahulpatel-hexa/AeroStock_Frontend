@@ -8,6 +8,7 @@ import { useInvoicesPage } from '../../hooks/useInvoices'
 import { downloadInvoicePdf } from '../../services/invoiceService'
 import { getInvoiceColumns } from './invoiceColumns'
 import InvoicePreviewModal from './InvoicePreviewModal'
+import AddPaymentModal from './AddPaymentModal'
 
 const mapInvoice = (invoice) => ({
   ...invoice,
@@ -26,6 +27,8 @@ export default function Invoices() {
   const [downloadingIds, setDownloadingIds] = useState(() => new Set())
   const [previewInvoice, setPreviewInvoice] = useState(null)
   const [previewLoadingId, setPreviewLoadingId] = useState(null)
+  const [paymentInvoice, setPaymentInvoice] = useState(null)
+  const [openActionsInvoiceId, setOpenActionsInvoiceId] = useState(null)
 
   const listParams = useMemo(() => {
     const params = { page, limit: pageSize }
@@ -134,9 +137,21 @@ export default function Invoices() {
         downloadingIds,
         onPreview: handlePreview,
         previewLoadingId,
+        onAddPayment: setPaymentInvoice,
+        openActionsInvoiceId,
+        onActionsMenuChange: setOpenActionsInvoiceId,
         navigate,
       }),
-    [currentPage, pageSize, handleDownload, handlePreview, previewLoadingId, navigate]
+    [
+      currentPage,
+      pageSize,
+      handleDownload,
+      handlePreview,
+      previewLoadingId,
+      setPaymentInvoice,
+      openActionsInvoiceId,
+      navigate,
+    ]
   )
 
   return (
@@ -179,7 +194,7 @@ export default function Invoices() {
           isError={isError}
           errorMessage={error?.message}
           emptyText="No invoices found"
-          minWidth={960}
+          minWidth={1040}
           onRowClick={(invoice) => navigate(`/invoices/${invoice.id}`)}
         />
 
@@ -202,6 +217,12 @@ export default function Invoices() {
           invoice={previewInvoice}
           onClose={handlePreviewClose}
           onLoadingChange={handlePreviewLoadingChange}
+        />
+      )}
+      {paymentInvoice && (
+        <AddPaymentModal
+          invoice={paymentInvoice}
+          onClose={() => setPaymentInvoice(null)}
         />
       )}
     </div>

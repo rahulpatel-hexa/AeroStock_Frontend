@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import {
+  addInvoicePayment,
   createInvoice,
   getInvoice,
   getInvoices,
@@ -27,6 +28,19 @@ export const useCreateInvoice = () => {
     onSuccess: (invoice) => {
       queryClient.invalidateQueries({ queryKey: ['invoices'] })
       toast.success(`Invoice ${invoice.invoiceNumber} created successfully`)
+    },
+    onError: (error) => toast.error(error.message),
+  })
+}
+
+export const useAddInvoicePayment = () => {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ id, payload }) => addInvoicePayment(id, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['invoices'] })
+      toast.success('Payment added')
     },
     onError: (error) => toast.error(error.message),
   })
