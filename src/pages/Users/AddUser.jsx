@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, ImagePlus, X } from 'lucide-react'
+import { ArrowLeft, Eye, EyeOff, ImagePlus, X } from 'lucide-react'
 import FormField from '../../components/common/FormField'
 import { useCreateUser } from '../../hooks/useUsers'
 import { createUserSchema } from '../../schemas/userSchema'
@@ -24,6 +24,7 @@ export default function AddUser() {
   const [profileImage, setProfileImage] = useState(null)
   const [profileImageError, setProfileImageError] = useState('')
   const [previewUrl, setPreviewUrl] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
 
   useEffect(() => {
     if (!previewUrl) return
@@ -129,12 +130,23 @@ export default function AddUser() {
           </FormField>
 
           <FormField label="Password" required error={errors.password}>
-            <input
-              type="password"
-              placeholder="Minimum 8 characters"
-              className={inputClass(errors.password)}
-              {...register('password')}
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                placeholder="Minimum 8 characters"
+                className={inputClass(errors.password)}
+                {...register('password')}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((visible) => !visible)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showPassword}
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
           </FormField>
 
           <FormField label="Role" required error={errors.role}>
