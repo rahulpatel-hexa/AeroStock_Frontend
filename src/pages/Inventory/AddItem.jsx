@@ -112,7 +112,7 @@ export default function AddItem() {
         <div className="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-3">
           <FormField label="Item Name" required error={errors.description}>
             <input
-              placeholder="Aircraft Alternator"
+              placeholder="Enter item name"
               className={inputClass(errors.description)}
               {...register('description')}
             />
@@ -178,7 +178,7 @@ export default function AddItem() {
           </FormField>
 
           <FormField label="Part Number" required error={errors.partNumber}>
-            <input placeholder="ALT-240" className={inputClass(errors.partNumber)} {...register('partNumber')} />
+            <input placeholder="Enter part number" className={inputClass(errors.partNumber)} {...register('partNumber')} />
           </FormField>
 
           <FormField
@@ -245,7 +245,7 @@ export default function AddItem() {
             <FormField label="Purchase Price" error={errors.purchasePrice}>
               <input
                 inputMode="decimal"
-                placeholder="320.00"
+                placeholder="000.00"
                 className={inputClass(errors.purchasePrice)}
                 {...register('purchasePrice')}
               />
@@ -255,7 +255,7 @@ export default function AddItem() {
           <FormField label="Asking Price" error={errors.askingPrice}>
             <input
               inputMode="decimal"
-              placeholder="450.00"
+              placeholder="000.00"
               className={inputClass(errors.askingPrice)}
               {...register('askingPrice')}
             />

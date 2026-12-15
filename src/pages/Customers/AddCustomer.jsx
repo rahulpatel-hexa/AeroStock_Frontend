@@ -59,7 +59,7 @@ export default function AddCustomer() {
         <div className="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
           <FormField label="Name" required error={errors.name}>
             <input
-              placeholder="Acme Aviation Pvt Ltd"
+              placeholder="ABC Pvt Ltd"
               className={inputClass(errors.name)}
               {...register('name')}
             />

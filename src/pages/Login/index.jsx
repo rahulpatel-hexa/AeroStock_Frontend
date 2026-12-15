@@ -32,12 +32,12 @@ export default function Login() {
                 {/* Logo */}
                 <div className="mb-8 flex items-center gap-3">
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#6c5ce7] text-lg font-bold text-white">
-                        A
+                        MI
                     </div>
                     <div>
-                        <h1 className="text-lg font-bold leading-tight text-slate-800">AeroStock</h1>
-                        <p className="text-[9px] font-semibold tracking-wider text-slate-500">
-                            AVIATION INVENTORY
+                        <h1 className="text-lg font-bold leading-tight text-slate-800">My Inventory</h1>
+                        <p className="text-[10px] font-semibold tracking-wider text-slate-500">
+                            Manage your inventory here
                         </p>
                     </div>
                 </div>
@@ -51,7 +51,7 @@ export default function Login() {
                         <label className="mb-1 block text-xs font-semibold text-slate-500">Email</label>
                         <input
                             type="email"
-                            placeholder="admin@aerostock.com"
+                            placeholder="Enter email"
                             className={inputClass(errors.email)}
                             {...register('email', {
                                 required: 'Email is required',
