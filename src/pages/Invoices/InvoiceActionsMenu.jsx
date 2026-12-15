@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   Download,
+  Eye,
   EllipsisVertical,
   LoaderCircle,
   Wallet,
@@ -146,8 +147,9 @@ export default function InvoiceActionsMenu({
               type="button"
               role="menuitem"
               onClick={() => closeAndRun(onView)}
-              className="flex min-h-10 w-full items-center rounded-lg px-3 text-left text-sm text-slate-700 hover:bg-slate-50"
+              className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-slate-700 hover:bg-slate-50"
             >
+              <Eye size={16} />
               View Details
             </button>
             {canAddPayment && (
@@ -175,7 +177,7 @@ export default function InvoiceActionsMenu({
               )}
               {isDownloading ? 'Downloading...' : 'Download Invoice'}
             </button>
-            {canCancel && (
+            {/* {canCancel && (
               <>
                 <div role="separator" className="my-1 border-t border-slate-100" />
                 <button
@@ -188,7 +190,7 @@ export default function InvoiceActionsMenu({
                   Cancel Invoice
                 </button>
               </>
-            )}
+            )} */}
           </div>,
           document.body
         )}

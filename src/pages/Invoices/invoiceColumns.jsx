@@ -1,4 +1,4 @@
-import { Eye, LoaderCircle } from 'lucide-react'
+import { LoaderCircle } from 'lucide-react'
 import InvoiceActionsMenu from './InvoiceActionsMenu'
 
 const formatDate = (value) => {
@@ -139,7 +139,7 @@ export function getInvoiceColumns({
     },
     {
       header: 'Actions',
-      size: 120,
+      size: 160,
       meta: { align: 'right', stopRowClick: true, noTruncate: true, isActions: true },
       cell: ({ row }) => {
         const invoice = row.original
@@ -151,13 +151,12 @@ export function getInvoiceColumns({
               disabled={previewLoadingId === invoice.id}
               title="Preview invoice"
               aria-label="Preview invoice"
-              className="flex size-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-[#6c5ce7] disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex h-10 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-[#6c5ce7] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {previewLoadingId === invoice.id ? (
+              {previewLoadingId === invoice.id && (
                 <LoaderCircle size={18} className="animate-spin" />
-              ) : (
-                <Eye size={18} />
               )}
+              Preview
             </button>
             <InvoiceActionsMenu
               invoice={invoice}
