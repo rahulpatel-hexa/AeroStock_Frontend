@@ -42,10 +42,4 @@ export const createCompanySchema = z.object({
 
 export const editCompanySchema = z.object({
   ...companyFields,
-  password: z
-    .string()
-    .max(72, 'Maximum 72 characters')
-    .refine((value) => !value || value.length >= 8, 'Minimum 8 characters')
-    .refine((value) => !value || /[A-Za-z]/.test(value), 'Must contain at least 1 letter')
-    .refine((value) => !value || /[0-9]/.test(value), 'Must contain at least 1 number'),
 })

@@ -14,7 +14,6 @@ export default function EditCompany() {
     () => ({
       name: company?.name ?? '',
       email: company?.email ?? '',
-      password: '',
       gstin: company?.gstin ?? '',
       phone: company?.phone ?? '',
       address: company?.address ?? '',
@@ -33,7 +32,6 @@ export default function EditCompany() {
       address: values.address || undefined,
       pincode: values.pincode || undefined,
     }
-    if (values.password) payload.password = values.password
     if (logo) payload.logo = logo
     if (removeLogo) payload.removeLogo = true
 
