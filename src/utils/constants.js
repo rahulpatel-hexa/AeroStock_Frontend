@@ -8,6 +8,7 @@ import {
   Users,
   Contact,
   ReceiptText,
+  Building2,
 } from 'lucide-react'
 
 export const NAV_ITEMS = [
@@ -16,6 +17,7 @@ export const NAV_ITEMS = [
   { label: 'Categories', path: '/categories', icon: Layers },
   { label: 'Stock History', path: '/stock-history', icon: History },
   { label: 'Customers', path: '/customers', icon: Contact },
+  { label: 'Companies', path: '/companies', icon: Building2 },
   { label: 'Invoices', path: '/invoices', icon: ReceiptText },
   { label: 'Reports', path: '/reports', icon: BarChart3 },
   { label: 'Users', path: '/users', icon: Users },

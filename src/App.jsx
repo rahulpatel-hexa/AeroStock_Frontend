@@ -22,6 +22,10 @@ import Customers from './pages/Customers'
 import AddCustomer from './pages/Customers/AddCustomer'
 import EditCustomer from './pages/Customers/EditCustomer'
 import ViewCustomer from './pages/Customers/ViewCustomer'
+import Companies from './pages/Companies'
+import AddCompany from './pages/Companies/AddCompany'
+import EditCompany from './pages/Companies/EditCompany'
+import ViewCompany from './pages/Companies/ViewCompany'
 import Invoices from './pages/Invoices'
 import AddInvoice from './pages/Invoices/AddInvoice'
 import ViewInvoice from './pages/Invoices/ViewInvoice'
@@ -44,6 +48,7 @@ const REAL_PAGES = [
   '/inventory',
   '/stock-history',
   '/customers',
+  '/companies',
   '/invoices',
   '/reports',
   '/users',
@@ -95,6 +100,39 @@ export default function App() {
         <Route path="/customers/:id/edit" element={<EditCustomer />} />
         <Route path="/customers/:id" element={<ViewCustomer />} />
 
+        <Route
+          path="/companies"
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <Companies />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/companies/new"
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <AddCompany />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/companies/:id/edit"
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <EditCompany />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/companies/:id"
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <ViewCompany />
+            </ProtectedRoute>
+          }
+        />
+
         <Route path="/invoices" element={<Invoices />} />
         <Route path="/invoices/new" element={<AddInvoice />} />
         <Route path="/invoices/:id" element={<ViewInvoice />} />
@@ -135,8 +173,8 @@ export default function App() {
         <Route path="/settings" element={<Settings />} />
 
         {NAV_ITEMS.filter((n) => !REAL_PAGES.includes(n.path)).map(({ path, label }) => (
-          <Route key={path} path={path} element={<Placeholder title={label} />} />
-        ))}
+       <Route key={path} path={path} element={<Placeholder title={label} />} />
+        ))}   
       </Route>
 
       <Route path="*" element={<Navigate to="/login" replace />} />
