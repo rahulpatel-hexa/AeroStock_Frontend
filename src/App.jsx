@@ -140,7 +140,7 @@ export default function App() {
         <Route
           path="/users"
           element={
-            <ProtectedRoute allowedRoles={['ADMIN']}>
+            <ProtectedRoute allowedRoles={['COMPANY']}>
               <Users />
             </ProtectedRoute>
           }
@@ -148,7 +148,7 @@ export default function App() {
         <Route
           path="/users/new"
           element={
-            <ProtectedRoute allowedRoles={['ADMIN']}>
+            <ProtectedRoute allowedRoles={['COMPANY']}>
               <AddUser />
             </ProtectedRoute>
           }
@@ -156,7 +156,7 @@ export default function App() {
         <Route
           path="/users/:id/edit"
           element={
-            <ProtectedRoute allowedRoles={['ADMIN']}>
+            <ProtectedRoute allowedRoles={['COMPANY']}>
               <EditUser />
             </ProtectedRoute>
           }
@@ -164,7 +164,7 @@ export default function App() {
         <Route
           path="/users/:id"
           element={
-            <ProtectedRoute allowedRoles={['ADMIN']}>
+            <ProtectedRoute allowedRoles={['COMPANY']}>
               <ViewUser />
             </ProtectedRoute>
           }

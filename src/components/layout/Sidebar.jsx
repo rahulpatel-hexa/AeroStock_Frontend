@@ -7,7 +7,7 @@ export default function Sidebar() {
     const user = useAuthStore((s) => s.user)
     const navItems = NAV_ITEMS.filter(
         (item) =>
-            (item.path !== '/users' || user?.role === 'ADMIN') &&
+            (item.path !== '/users' || user?.role === 'COMPANY') &&
             (item.path !== '/companies' || user?.role === 'ADMIN')
     )
 
