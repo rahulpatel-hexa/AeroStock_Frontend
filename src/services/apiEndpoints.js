@@ -27,7 +27,8 @@ const API = {
     DETAIL: (id) => `/companies/${id}`,
     CREATE: '/companies',
     UPDATE: (id) => `/companies/${id}`,
-    STATUS: (id) => `/companies/${id}/status`,
+    ACTIVATE: (id) => `/companies/${id}/activate`,
+    DEACTIVATE: (id) => `/companies/${id}/deactivate`,
   },
   INVOICES: {
     LIST: '/invoices',

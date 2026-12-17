@@ -73,6 +73,9 @@ export const updateCompany = async ({ id, ...payload }) => {
 }
 
 export const updateCompanyStatus = async ({ id, isActive }) => {
-  const { data } = await api.patch(API.COMPANIES.STATUS(id), { isActive })
+  const path = isActive
+    ? API.COMPANIES.ACTIVATE(id)
+    : API.COMPANIES.DEACTIVATE(id)
+  const { data } = await api.patch(path)
   return unwrapCompany(data.data)
 }
