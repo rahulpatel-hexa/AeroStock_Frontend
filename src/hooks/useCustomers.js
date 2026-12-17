@@ -5,6 +5,7 @@ import {
   getCustomer,
   createCustomer,
   updateCustomer,
+  updateCustomerStatus,
 } from '../services/customerService'
 
 export const useCustomersPage = (params = {}) =>
@@ -43,6 +44,19 @@ export const useUpdateCustomer = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['customers'] })
       toast.success('Customer updated')
+    },
+    onError: (error) => toast.error(error.message),
+  })
+}
+
+export const useUpdateCustomerStatus = () => {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: updateCustomerStatus,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['customers'] })
+      toast.success('Customer status updated')
     },
     onError: (error) => toast.error(error.message),
   })

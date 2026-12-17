@@ -21,6 +21,8 @@ const API = {
     DETAIL: (id) => `/customers/${id}`,
     CREATE: '/customers',
     UPDATE: (id) => `/customers/${id}`,
+    ACTIVATE: (id) => `/customers/${id}/activate`,
+    DEACTIVATE: (id) => `/customers/${id}/deactivate`,
   },
   COMPANIES: {
     LIST: '/companies',

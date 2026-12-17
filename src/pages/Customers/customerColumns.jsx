@@ -1,6 +1,13 @@
 import { Eye, Pencil } from 'lucide-react'
 
-export function getCustomerColumns({ currentPage, pageSize, navigate }) {
+export function getCustomerColumns({
+  currentPage,
+  pageSize,
+  navigate,
+  updateStatus,
+  isStatusPending,
+  statusVariables,
+}) {
   return [
     {
       header: 'SN',
@@ -31,6 +38,34 @@ export function getCustomerColumns({ currentPage, pageSize, navigate }) {
       cell: ({ getValue }) => (
         <span className="text-slate-600">{getValue() || '—'}</span>
       ),
+    },
+    {
+      header: 'Status',
+      size: 80,
+      meta: { align: 'right', stopRowClick: true, noTruncate: true },
+      cell: ({ row }) => {
+        const customer = row.original
+        const updating = isStatusPending && statusVariables?.id === customer.id
+        return (
+          <label
+            className={`inline-flex items-center ${
+              updating ? 'cursor-wait opacity-60' : 'cursor-pointer'
+            }`}
+          >
+            <input
+              type="checkbox"
+              className="peer sr-only"
+              checked={!!customer.isActive}
+              disabled={updating}
+              onChange={(event) =>
+                updateStatus({ id: customer.id, isActive: event.target.checked })
+              }
+              aria-label={`${customer.name} active status`}
+            />
+            <span className="relative h-6 w-11 rounded-full bg-slate-300 transition peer-checked:bg-emerald-500 after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition peer-checked:after:translate-x-5" />
+          </label>
+        )
+      },
     },
     {
       header: 'Actions',
