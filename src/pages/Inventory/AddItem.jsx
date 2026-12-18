@@ -36,7 +36,7 @@ export default function AddItem() {
       condition: '',
       storageLocation: '',
       quantity: '',
-      currency: 'USD',
+      currency: 'INR',
       purchasePrice: '',
       askingPrice: '',
       purchaseDate: '',

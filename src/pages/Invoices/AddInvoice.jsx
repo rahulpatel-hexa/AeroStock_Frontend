@@ -78,7 +78,7 @@ export default function AddInvoice() {
     defaultValues: {
       customerId: '',
       invoiceDate: getToday(),
-      phone: '',
+      billingPhone: '',
       billingAddress: '',
       items: [
         {
@@ -112,7 +112,7 @@ export default function AddInvoice() {
   }
 
   useEffect(() => {
-    setValue('phone', selectedCustomer?.phone ?? '')
+    setValue('billingPhone', selectedCustomer?.phone ?? '')
     setValue('billingAddress', selectedCustomer?.address ?? '')
   }, [selectedCustomer, setValue])
 
@@ -226,6 +226,11 @@ export default function AddInvoice() {
       paidAmount: received,
     }
 
+    const billingPhone = values.billingPhone.trim()
+    const billingAddress = values.billingAddress.trim()
+    if (billingPhone) payload.billingPhone = billingPhone
+    if (billingAddress) payload.billingAddress = billingAddress
+
     if (received > 0) {
       payload.paymentMethod = values.paymentMethod
     }
@@ -328,19 +333,25 @@ export default function AddInvoice() {
             />
           </FormField>
 
-          <FormField label="Phone">
+          <FormField label="Phone" error={errors.billingPhone}>
             <input
               placeholder="Select a customer"
-              className={inputClass(false)}
-              {...register('phone')}
+              maxLength={30}
+              className={inputClass(errors.billingPhone)}
+              {...register('billingPhone')}
             />
           </FormField>
 
-          <FormField label="Billing Address" className="md:col-span-2">
+          <FormField
+            label="Billing Address"
+            error={errors.billingAddress}
+            className="md:col-span-2"
+          >
             <textarea
               rows={3}
               placeholder="Select a customer"
-              className={inputClass(false)}
+              maxLength={500}
+              className={inputClass(errors.billingAddress)}
               {...register('billingAddress')}
             />
           </FormField>

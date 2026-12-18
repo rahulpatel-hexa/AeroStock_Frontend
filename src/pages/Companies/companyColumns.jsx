@@ -70,7 +70,7 @@ export function getCompanyColumns({
       cell: ({ getValue }) => <span className="text-slate-600">{getValue() || '—'}</span>,
     },
     {
-      header: 'Active',
+      header: 'Status',
       size: 80,
       meta: { align: 'right', stopRowClick: true, noTruncate: true },
       cell: ({ row }) => {

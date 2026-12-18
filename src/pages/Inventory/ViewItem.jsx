@@ -219,9 +219,9 @@ export default function ViewItem() {
             <DetailField label="Part Number">{dash(item.partNumber)}</DetailField>
             <DetailField label="Serial Number">{dash(item.serialNumber)}</DetailField>
             <DetailField label="Condition">{dash(item.conditionValue)}</DetailField>
-            <DetailField label="Storage Location">
+            {/* <DetailField label="Storage Location">
               {labelName(item.location, item.locationId)}
-            </DetailField>
+            </DetailField> */}
             <DetailField label="Subcategory">
               {labelName(item.subcategory ?? item.subCategory, item.subcategoryId)}
             </DetailField>
