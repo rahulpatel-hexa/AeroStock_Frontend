@@ -7,8 +7,7 @@ import { inventorySchema } from '../../schemas/inventorySchema'
 import { CONDITIONS, CURRENCIES } from '../../utils/constants'
 import { inputClass } from '../../utils/helpers'
 import { useCategories, useSubCategories } from '../../hooks/useCategories'
-import { useManufacturers } from '../../hooks/useManufacturers'
-import { useLocations } from '../../hooks/useLocations'
+import { useAllManufacturers } from '../../hooks/useManufacturers'
 import { useInventoryItem, useUpdateInventoryItem } from '../../hooks/useInventory'
 import { buildInventoryFormData } from '../../services/inventoryService'
 import { ArrowLeft } from 'lucide-react'
@@ -73,14 +72,7 @@ export default function EditItem() {
     page: 1,
     limit: 10,
   })
-  const { data: manufacturers = [], isLoading: manufacturersLoading } = useManufacturers({
-    page: 1,
-    limit: 100,
-  })
-  const { data: locations = [], isLoading: locationsLoading } = useLocations({
-    page: 1,
-    limit: 100,
-  })
+  const { data: manufacturers = [], isLoading: manufacturersLoading } = useAllManufacturers()
 
   const {
     register,
@@ -285,22 +277,14 @@ export default function EditItem() {
             </select>
           </FormField>
 
-          <FormField label="Storage Location" error={errors.storageLocation}>
+          {/* <FormField label="Storage Location" error={errors.storageLocation}>
             <select
               className={inputClass(errors.storageLocation)}
-              disabled={locationsLoading}
               {...register('storageLocation')}
             >
-              <option value="">
-                {locationsLoading ? 'Loading locations…' : 'Select storage location'}
-              </option>
-              {locations.map((loc) => (
-                <option key={loc.id} value={String(loc.id)}>
-                  {loc.name}
-                </option>
-              ))}
+              <option value="">Select storage location</option>
             </select>
-          </FormField>
+          </FormField> */}
 
           <FormField label="Quantity" required error={errors.quantity}>
             <input

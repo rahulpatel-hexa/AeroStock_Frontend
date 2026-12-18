@@ -9,12 +9,14 @@ import {
   Contact,
   ReceiptText,
   Building2,
+  Factory,
 } from 'lucide-react'
 
 export const NAV_ITEMS = [
   { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard, roles: ['ADMIN', 'COMPANY', 'STAFF'] },
   { label: 'Inventory', path: '/inventory', icon: Package, roles: ['COMPANY', 'STAFF'] },
   { label: 'Categories', path: '/categories', icon: Layers, roles: ['COMPANY', 'STAFF'] },
+  { label: 'Manufacturers', path: '/manufacturers', icon: Factory, roles: ['COMPANY', 'STAFF'] },
   { label: 'Stock History', path: '/stock-history', icon: History, roles: ['COMPANY', 'STAFF'] },
   { label: 'Customers', path: '/customers', icon: Contact, roles: ['COMPANY', 'STAFF'] },
   { label: 'Companies', path: '/companies', icon: Building2, roles: ['ADMIN'] },

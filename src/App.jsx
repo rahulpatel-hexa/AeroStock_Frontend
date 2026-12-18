@@ -34,6 +34,7 @@ import AddCategory from './pages/Categories/AddCategory'
 import EditCategory from './pages/Categories/EditCategory'
 import AddSubCategory from './pages/Categories/AddSubCategory'
 import EditSubCategory from './pages/Categories/EditSubCategory'
+import Manufacturers from './pages/Manufacturers'
 
 
 
@@ -45,6 +46,7 @@ const Placeholder = ({ title }) => (
 const REAL_PAGES = [
   '/dashboard',
   '/categories',
+  '/manufacturers',
   '/inventory',
   '/stock-history',
   '/customers',
@@ -94,6 +96,11 @@ export default function App() {
         <Route
           path="/categories/:categoryId"
           element={<ProtectedRoute allowedRoles={['COMPANY', 'STAFF']}><SubCategories /></ProtectedRoute>}
+        />
+
+        <Route
+          path="/manufacturers"
+          element={<ProtectedRoute allowedRoles={['COMPANY', 'STAFF']}><Manufacturers /></ProtectedRoute>}
         />
 
         <Route

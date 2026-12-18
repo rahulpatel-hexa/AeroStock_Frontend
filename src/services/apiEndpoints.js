@@ -56,6 +56,14 @@ const API = {
     ACTIVATE_SUBCATEGORY: (id) => `/subcategories/${id}/activate`,
     DEACTIVATE_SUBCATEGORY: (id) => `/subcategories/${id}/deactivate`,
   },
+  MANUFACTURERS: {
+    LIST: '/manufacturers',
+    ALL: '/manufacturers/all',
+    CREATE: '/manufacturers',
+    UPDATE: (id) => `/manufacturers/${id}`,
+    ACTIVATE: (id) => `/manufacturers/${id}/activate`,
+    DEACTIVATE: (id) => `/manufacturers/${id}/deactivate`,
+  },
   INVENTORY_ITEMS: {
     LIST: '/inventory-items',
     DETAIL: (id) => `/inventory-items/${id}`,
