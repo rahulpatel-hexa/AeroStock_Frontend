@@ -113,7 +113,7 @@ export default function EditItem() {
   const isSaving = updateMutation.isPending
 
   const pill =
-    'cursor-pointer rounded-full bg-slate-100 px-4 py-1.5 text-xs font-semibold text-slate-500 peer-checked:bg-[#e9e6fb] peer-checked:text-[#6c5ce7]'
+    'cursor-not-allowed rounded-full bg-slate-100 px-4 py-1.5 text-xs font-semibold text-slate-500 opacity-60 peer-checked:bg-[#e9e6fb] peer-checked:text-[#6c5ce7]'
 
   if (itemLoading) {
     return <p className="py-8 text-center text-sm text-slate-500">Loading item…</p>
@@ -176,7 +176,13 @@ export default function EditItem() {
             { value: 'serialized', label: 'Serialized' },
           ].map((t) => (
             <label key={t.value}>
-              <input type="radio" value={t.value} className="peer sr-only" {...register('trackingType')} />
+              <input
+                type="radio"
+                value={t.value}
+                className="peer sr-only"
+                disabled
+                {...register('trackingType')}
+              />
               <span className={pill}>{t.label}</span>
             </label>
           ))}
@@ -254,19 +260,15 @@ export default function EditItem() {
             <input placeholder="Enter part number" className={inputClass(errors.partNumber)} {...register('partNumber')} />
           </FormField>
 
-          <FormField
-            label="Serial Number"
-            required={trackingType === 'serialized'}
-            error={errors.serialNumber}
-          >
-            <input
-              placeholder={
-                trackingType === 'serialized' ? 'Enter serial number' : 'Optional serial number'
-              }
-              className={inputClass(errors.serialNumber)}
-              {...register('serialNumber')}
-            />
-          </FormField>
+          {trackingType === 'serialized' && (
+            <FormField label="Serial Number" required error={errors.serialNumber}>
+              <input
+                placeholder="Enter serial number"
+                className={inputClass(errors.serialNumber)}
+                {...register('serialNumber')}
+              />
+            </FormField>
+          )}
 
           <FormField label="Condition" required error={errors.condition}>
             <select className={inputClass(errors.condition)} {...register('condition')}>

@@ -217,7 +217,9 @@ export default function ViewItem() {
               {labelName(item.manufacturer, item.manufacturerId)}
             </DetailField>
             <DetailField label="Part Number">{dash(item.partNumber)}</DetailField>
-            <DetailField label="Serial Number">{dash(item.serialNumber)}</DetailField>
+            {String(item.trackingType).toUpperCase() === 'SERIALIZED' && (
+              <DetailField label="Serial Number">{dash(item.serialNumber)}</DetailField>
+            )}
             <DetailField label="Condition">{dash(item.conditionValue)}</DetailField>
             {/* <DetailField label="Storage Location">
               {labelName(item.location, item.locationId)}

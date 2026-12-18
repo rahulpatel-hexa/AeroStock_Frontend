@@ -22,6 +22,7 @@ export default function AddItem() {
     handleSubmit,
     watch,
     setValue,
+    clearErrors,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(inventorySchema),
@@ -47,6 +48,7 @@ export default function AddItem() {
   const selectedCategoryId = watch('category')
   const trackingType = watch('trackingType')
 
+  const { onChange: onTrackingTypeChange, ...trackingTypeRegister } = register('trackingType')
   const { data: subCategories = [], isLoading: subCategoriesLoading } =
     useAllSubCategories(selectedCategoryId)
 
@@ -95,7 +97,19 @@ export default function AddItem() {
             { value: 'serialized', label: 'Serialized' },
           ].map((t) => (
             <label key={t.value}>
-              <input type="radio" value={t.value} className="peer sr-only" {...register('trackingType')} />
+              <input
+                type="radio"
+                value={t.value}
+                className="peer sr-only"
+                {...trackingTypeRegister}
+                onChange={(e) => {
+                  onTrackingTypeChange(e)
+                  if (e.target.value !== 'serialized') {
+                    setValue('serialNumber', '', { shouldDirty: true })
+                  }
+                  clearErrors(['quantity', 'serialNumber'])
+                }}
+              />
               <span className={pill}>{t.label}</span>
             </label>
           ))}
@@ -173,19 +187,15 @@ export default function AddItem() {
             <input placeholder="Enter part number" className={inputClass(errors.partNumber)} {...register('partNumber')} />
           </FormField>
 
-          <FormField
-            label="Serial Number"
-            required={trackingType === 'serialized'}
-            error={errors.serialNumber}
-          >
-            <input
-              placeholder={
-                trackingType === 'serialized' ? 'Enter serial number' : 'Optional serial number'
-              }
-              className={inputClass(errors.serialNumber)}
-              {...register('serialNumber')}
-            />
-          </FormField>
+          {trackingType === 'serialized' && (
+            <FormField label="Serial Number" required error={errors.serialNumber}>
+              <input
+                placeholder="Enter serial number"
+                className={inputClass(errors.serialNumber)}
+                {...register('serialNumber')}
+              />
+            </FormField>
+          )}
 
           <FormField label="Condition" required error={errors.condition}>
             <select className={inputClass(errors.condition)} {...register('condition')}>

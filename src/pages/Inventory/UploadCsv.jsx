@@ -20,7 +20,7 @@ const OPTIONAL_COLUMNS = [
   'subcategory',
   'manufacturer',
   'serialNumber',
-  'location',
+  // 'location',
   'purchasePrice',
   'askingPrice',
   'purchaseDate',
@@ -36,18 +36,18 @@ const SAMPLE_ROW = {
   partNumber: 'HP-4500-A',
   conditionValue: 'Serviceable',
   quantity: '5',
-  currency: 'USD',
+  currency: 'INR',
   subcategory: 'Pumps',
   manufacturer: 'Honeywell',
   serialNumber: '',
-  location: 'Bay A-12',
+  // location: 'Bay A-12',
   purchasePrice: '320.00',
   askingPrice: '450.00',
   purchaseDate: '2024-06-15',
   notes: 'Inspected and ready for install',
 }
 
-const CURRENCIES = ['USD', 'EUR', 'GBP', 'INR', 'CAD', 'AUD']
+const CURRENCIES = ['INR', 'USD', 'EUR', 'GBP', 'CAD', 'AUD']
 const MAX_ERRORS_SHOWN = 20
 
 const isBlank = (v) => String(v ?? '').trim() === ''
