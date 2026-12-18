@@ -58,11 +58,13 @@ export const useImportInventoryItems = () => {
 
   return useMutation({
     mutationFn: importInventoryItems,
-    onSuccess: () => {
+    onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ['inventory'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard', 'stats'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard', 'recent-activity'] })
-      toast.success('Inventory imported successfully')
+      if (Number(result?.failureCount ?? 0) === 0) {
+        toast.success('Inventory imported successfully')
+      }
     },
     onError: (error) => toast.error(error.message),
   })
