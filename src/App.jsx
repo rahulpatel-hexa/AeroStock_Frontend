@@ -71,34 +71,82 @@ export default function App() {
 
         <Route path="/dashboard" element={<Dashboard />} />
 
-        <Route path="/categories" element={<Categories />} />
-        <Route path="/categories/new" element={<AddCategory />} />
-        <Route path="/categories/:categoryId/edit" element={<EditCategory />} />
+        <Route
+          path="/categories"
+          element={<ProtectedRoute allowedRoles={['COMPANY', 'STAFF']}><Categories /></ProtectedRoute>}
+        />
+        <Route
+          path="/categories/new"
+          element={<ProtectedRoute allowedRoles={['COMPANY', 'STAFF']}><AddCategory /></ProtectedRoute>}
+        />
+        <Route
+          path="/categories/:categoryId/edit"
+          element={<ProtectedRoute allowedRoles={['COMPANY', 'STAFF']}><EditCategory /></ProtectedRoute>}
+        />
         <Route
           path="/categories/:categoryId/subcategories/new"
-          element={<AddSubCategory />}
+          element={<ProtectedRoute allowedRoles={['COMPANY', 'STAFF']}><AddSubCategory /></ProtectedRoute>}
         />
         <Route
           path="/categories/:categoryId/subcategories/:subCategoryId/edit"
-          element={<EditSubCategory />}
+          element={<ProtectedRoute allowedRoles={['COMPANY', 'STAFF']}><EditSubCategory /></ProtectedRoute>}
         />
-        <Route path="/categories/:categoryId" element={<SubCategories />} />
+        <Route
+          path="/categories/:categoryId"
+          element={<ProtectedRoute allowedRoles={['COMPANY', 'STAFF']}><SubCategories /></ProtectedRoute>}
+        />
 
-        <Route path="/inventory" element={<Inventory />} />
-        <Route path="/inventory/new" element={<AddItem />} />
-        <Route path="/inventory/log-stock" element={<LogStock />} />
-        <Route path="/inventory/upload-csv" element={<UploadCsv />} />
-        <Route path="/inventory/:id/edit" element={<EditItem />} />
-        <Route path="/inventory/:id" element={<ViewItem />} />
+        <Route
+          path="/inventory"
+          element={<ProtectedRoute allowedRoles={['COMPANY', 'STAFF']}><Inventory /></ProtectedRoute>}
+        />
+        <Route
+          path="/inventory/new"
+          element={<ProtectedRoute allowedRoles={['COMPANY', 'STAFF']}><AddItem /></ProtectedRoute>}
+        />
+        <Route
+          path="/inventory/log-stock"
+          element={<ProtectedRoute allowedRoles={['COMPANY', 'STAFF']}><LogStock /></ProtectedRoute>}
+        />
+        <Route
+          path="/inventory/upload-csv"
+          element={<ProtectedRoute allowedRoles={['COMPANY', 'STAFF']}><UploadCsv /></ProtectedRoute>}
+        />
+        <Route
+          path="/inventory/:id/edit"
+          element={<ProtectedRoute allowedRoles={['COMPANY', 'STAFF']}><EditItem /></ProtectedRoute>}
+        />
+        <Route
+          path="/inventory/:id"
+          element={<ProtectedRoute allowedRoles={['COMPANY', 'STAFF']}><ViewItem /></ProtectedRoute>}
+        />
 
-        <Route path="/stock-history" element={<StockHistory />} />
+        <Route
+          path="/stock-history"
+          element={<ProtectedRoute allowedRoles={['COMPANY', 'STAFF']}><StockHistory /></ProtectedRoute>}
+        />
 
-        <Route path="/reports" element={<Reports />} />
+        <Route
+          path="/reports"
+          element={<ProtectedRoute allowedRoles={['COMPANY', 'STAFF']}><Reports /></ProtectedRoute>}
+        />
 
-        <Route path="/customers" element={<Customers />} />
-        <Route path="/customers/new" element={<AddCustomer />} />
-        <Route path="/customers/:id/edit" element={<EditCustomer />} />
-        <Route path="/customers/:id" element={<ViewCustomer />} />
+        <Route
+          path="/customers"
+          element={<ProtectedRoute allowedRoles={['COMPANY', 'STAFF']}><Customers /></ProtectedRoute>}
+        />
+        <Route
+          path="/customers/new"
+          element={<ProtectedRoute allowedRoles={['COMPANY', 'STAFF']}><AddCustomer /></ProtectedRoute>}
+        />
+        <Route
+          path="/customers/:id/edit"
+          element={<ProtectedRoute allowedRoles={['COMPANY', 'STAFF']}><EditCustomer /></ProtectedRoute>}
+        />
+        <Route
+          path="/customers/:id"
+          element={<ProtectedRoute allowedRoles={['COMPANY', 'STAFF']}><ViewCustomer /></ProtectedRoute>}
+        />
 
         <Route
           path="/companies"
@@ -133,9 +181,18 @@ export default function App() {
           }
         />
 
-        <Route path="/invoices" element={<Invoices />} />
-        <Route path="/invoices/new" element={<AddInvoice />} />
-        <Route path="/invoices/:id" element={<ViewInvoice />} />
+        <Route
+          path="/invoices"
+          element={<ProtectedRoute allowedRoles={['COMPANY', 'STAFF']}><Invoices /></ProtectedRoute>}
+        />
+        <Route
+          path="/invoices/new"
+          element={<ProtectedRoute allowedRoles={['COMPANY', 'STAFF']}><AddInvoice /></ProtectedRoute>}
+        />
+        <Route
+          path="/invoices/:id"
+          element={<ProtectedRoute allowedRoles={['COMPANY', 'STAFF']}><ViewInvoice /></ProtectedRoute>}
+        />
 
         <Route
           path="/users"

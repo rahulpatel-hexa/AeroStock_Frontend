@@ -4,6 +4,9 @@ import {
   useDashboardRecentActivity,
   useDashboardStats,
 } from '../../hooks/useDashboard'
+import { useQuery } from '@tanstack/react-query'
+import { getCompaniesPage } from '../../services/companyService'
+import { useAuthStore } from '../../store/authStore'
 
 const ACTIVITY_META = {
   RECEIVED: { label: 'Stock received', tone: 'positive' },
@@ -30,7 +33,60 @@ const activityValueClass = (tone) => {
   return 'text-slate-700'
 }
 
-export default function Dashboard() {
+function AdminDashboard() {
+  const {
+    data: companyCounts,
+    isLoading,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ['dashboard', 'company-counts'],
+    queryFn: async () => {
+      const [allCompanies, activeCompanies] = await Promise.all([
+        getCompaniesPage({ page: 1, limit: 1 }),
+        getCompaniesPage({ page: 1, limit: 1, isActive: true }),
+      ])
+      return {
+        total: allCompanies.pagination.total,
+        active: activeCompanies.pagination.total,
+      }
+    },
+  })
+
+  const metricCards = [
+    { label: 'Total Companies', value: companyCounts?.total },
+    { label: 'Active Companies', value: companyCounts?.active },
+  ]
+
+  return (
+    <div>
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-slate-800">Dashboard</h1>
+        <p className="mt-1 text-sm text-slate-500">Overview of your companies.</p>
+      </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {metricCards.map((card) => (
+          <div
+            key={card.label}
+            className="rounded-2xl border border-slate-200 bg-white px-5 py-5 shadow-sm"
+          >
+            <p className="text-sm font-medium text-slate-500">{card.label}</p>
+            <p className="mt-3 text-3xl font-bold tracking-tight text-slate-900">
+              {isLoading || isError ? '—' : card.value.toLocaleString()}
+            </p>
+          </div>
+        ))}
+      </div>
+      {isError && (
+        <p role="alert" className="mt-6 text-sm text-rose-600">
+          Unable to load company stats: {error.message}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function CompanyDashboard() {
   const navigate = useNavigate()
   const {
     data: dashboardStats,
@@ -228,4 +284,9 @@ export default function Dashboard() {
       </div>
     </div>
   )
+}
+
+export default function Dashboard() {
+  const user = useAuthStore((s) => s.user)
+  return user?.role === 'ADMIN' ? <AdminDashboard /> : <CompanyDashboard />
 }
