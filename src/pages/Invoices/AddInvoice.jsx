@@ -1,7 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useFieldArray, useForm } from 'react-hook-form'
-import { ArrowLeft, Plus, Trash2 } from 'lucide-react'
+import { Controller, useFieldArray, useForm } from 'react-hook-form'
+import {
+  Listbox,
+  ListboxButton,
+  ListboxOption,
+  ListboxOptions,
+} from '@headlessui/react'
+import { ArrowLeft, ChevronDown, Plus, Trash2 } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import FormField from '../../components/common/FormField'
@@ -37,6 +43,24 @@ const formatCurrency = (value) =>
   })
 
 const round2 = (value) => Math.round((value + Number.EPSILON) * 100) / 100
+
+function StockBadge({ quantity }) {
+  const inStock = quantity > 0
+
+  return (
+    <span
+      className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${
+        inStock
+          ? 'bg-emerald-100 text-emerald-800'
+          : 'bg-rose-100 text-rose-700'
+      }`}
+    >
+      {inStock
+        ? `${quantity.toLocaleString()} ${quantity === 1 ? 'unit' : 'units'}`
+        : 'Out of stock'}
+    </span>
+  )
+}
 
 export default function AddInvoice() {
   const navigate = useNavigate()
@@ -417,6 +441,9 @@ export default function AddInvoice() {
                       : 0
                   const itemError = errors.items?.[index]
                   const available = getAvailableQty(row.inventoryItemId)
+                  const selectedInventoryItem = inventoryItems.find(
+                    (item) => String(item.id) === String(row.inventoryItemId)
+                  )
                   const isOverQty =
                     Boolean(row.inventoryItemId) &&
                     Number.isFinite(quantity) &&
@@ -428,35 +455,90 @@ export default function AddInvoice() {
                       className="grid grid-cols-[minmax(230px,2fr)_100px_130px_130px_130px_140px_52px] gap-3 py-4"
                     >
                       <div>
-                        <select
-                          className={inputClass(itemError?.inventoryItemId)}
-                          disabled={lookupLoading || inventoryError}
-                          {...register(`items.${index}.inventoryItemId`)}
-                          onChange={(event) =>
-                            handleItemChange(index, event.target.value)
-                          }
-                        >
-                          <option value="">
-                            {lookupLoading
-                              ? 'Loading items...'
-                              : 'Select item'}
-                          </option>
-                          {inventoryItems.map((item) => {
-                            const itemId = String(item.id)
-                            const isUsed =
-                              selectedItemIds.has(itemId) &&
-                              itemId !== row.inventoryItemId
-                            return (
-                              <option
-                                key={item.id}
-                                value={itemId}
-                                disabled={isUsed}
-                              >
-                                {item.name}
-                              </option>
-                            )
-                          })}
-                        </select>
+                        <Controller
+                          control={control}
+                          name={`items.${index}.inventoryItemId`}
+                          render={({ field }) => (
+                            <Listbox
+                              value={field.value ?? ''}
+                              onChange={(inventoryItemId) => {
+                                field.onChange(inventoryItemId)
+                                handleItemChange(index, inventoryItemId)
+                              }}
+                              disabled={lookupLoading || inventoryError}
+                            >
+                              <div className="relative">
+                                <ListboxButton
+                                  ref={field.ref}
+                                  onBlur={field.onBlur}
+                                  className={`${inputClass(itemError?.inventoryItemId)} flex items-center gap-2 text-left disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400`}
+                                >
+                                  {selectedInventoryItem ? (
+                                    <span className="min-w-0 flex-1 truncate">
+                                      {selectedInventoryItem.name}
+                                    </span>
+                                  ) : (
+                                    <span className="min-w-0 flex-1 text-slate-500">
+                                      {lookupLoading
+                                        ? 'Loading items...'
+                                        : 'Select item'}
+                                    </span>
+                                  )}
+                                  <ChevronDown
+                                    size={16}
+                                    className="shrink-0 text-slate-500"
+                                    aria-hidden="true"
+                                  />
+                                </ListboxButton>
+                                <ListboxOptions
+                                  anchor="bottom"
+                                  className="z-50 mt-1 max-h-60 w-[var(--button-width)] min-w-[360px] overflow-auto rounded-xl border border-slate-200 bg-white p-1 shadow-xl focus:outline-none"
+                                >
+                                  <ListboxOption
+                                    value=""
+                                    className="group flex cursor-pointer items-center rounded-lg px-3 py-2 text-left text-sm text-slate-500 data-[focus]:bg-[#6c5ce7] data-[focus]:text-white"
+                                  >
+                                    Select item
+                                  </ListboxOption>
+                                  {inventoryItems.length === 0 ? (
+                                    <p className="px-3 py-2 text-sm text-slate-500">
+                                      No active inventory items
+                                    </p>
+                                  ) : (
+                                    inventoryItems.map((item) => {
+                                      const itemId = String(item.id)
+                                      const availableQty = Number(
+                                        item.quantityOnHand ?? 0
+                                      )
+                                      const isUsed =
+                                        selectedItemIds.has(itemId) &&
+                                        itemId !== row.inventoryItemId
+
+                                      return (
+                                        <ListboxOption
+                                          key={item.id}
+                                          value={itemId}
+                                          disabled={isUsed}
+                                          className="group grid cursor-pointer grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-800 data-[focus]:bg-[#6c5ce7] data-[focus]:text-white data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50"
+                                        >
+                                          <span className="min-w-0 truncate">
+                                            {item.name}
+                                          </span>
+                                          <StockBadge quantity={availableQty} />
+                                          <span className="whitespace-nowrap text-right font-medium">
+                                            {item.askingPrice == null
+                                              ? '—'
+                                              : formatCurrency(item.askingPrice)}
+                                          </span>
+                                        </ListboxOption>
+                                      )
+                                    })
+                                  )}
+                                </ListboxOptions>
+                              </div>
+                            </Listbox>
+                          )}
+                        />
                         {itemError?.inventoryItemId && (
                           <p className="mt-1 text-xs text-red-500">
                             {itemError.inventoryItemId.message}
