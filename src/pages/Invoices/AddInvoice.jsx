@@ -407,9 +407,10 @@ export default function AddInvoice() {
           </div>
 
           <div className="overflow-x-auto">
-            <div className="min-w-[1000px]">
-              <div className="grid grid-cols-[minmax(230px,2fr)_100px_130px_130px_130px_140px_52px] gap-3 border-b border-slate-100 pb-3 text-xs font-semibold uppercase text-slate-400">
+            <div className="min-w-[1130px]">
+              <div className="grid grid-cols-[minmax(230px,2fr)_130px_100px_130px_130px_130px_140px_52px] gap-3 border-b border-slate-100 pb-3 text-xs font-semibold uppercase text-slate-400">
                 <span>Item</span>
+                <span>Available Stock</span>
                 <span>Qty</span>
                 <span>Price</span>
                 <span className="col-span-2 text-center">
@@ -452,7 +453,7 @@ export default function AddInvoice() {
                   return (
                     <div
                       key={field.id}
-                      className="grid grid-cols-[minmax(230px,2fr)_100px_130px_130px_130px_140px_52px] gap-3 py-4"
+                      className="grid grid-cols-[minmax(230px,2fr)_130px_100px_130px_130px_130px_140px_52px] gap-3 py-4"
                     >
                       <div>
                         <Controller
@@ -544,6 +545,27 @@ export default function AddInvoice() {
                             {itemError.inventoryItemId.message}
                           </p>
                         )}
+                      </div>
+
+                      <div>
+                        <span
+                          className={`flex h-[42px] w-full items-center justify-center whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium ${
+                            row.inventoryItemId
+                              ? available > 0
+                                ? 'text-emerald-700'
+                                : 'text-rose-700'
+                              : 'text-slate-400'
+                          }`}
+                          aria-label={
+                            row.inventoryItemId
+                              ? `${available.toLocaleString()} ${available === 1 ? 'unit' : 'units'} available`
+                              : 'No item selected'
+                          }
+                        >
+                          {row.inventoryItemId
+                            ? `${available.toLocaleString()} ${available === 1 ? 'unit' : 'units'}`
+                            : '—'}
+                        </span>
                       </div>
 
                       <div>
