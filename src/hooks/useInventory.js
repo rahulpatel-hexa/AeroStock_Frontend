@@ -7,6 +7,7 @@ import {
   updateInventoryItemStatus,
   createStockMovement,
   getStockMovements,
+  getStockMovement,
   getItemStockMovements,
   getInventoryItems,
   getInventoryItem,
@@ -22,6 +23,13 @@ export const useStockMovements = (params = {}) =>
   useQuery({
     queryKey: ['stock-movements', params],
     queryFn: () => getStockMovements(params),
+  })
+
+export const useStockMovement = (id) =>
+  useQuery({
+    queryKey: ['stock-movements', id],
+    queryFn: () => getStockMovement(id),
+    enabled: !!id,
   })
 
 export const useItemStockMovements = (id, params = {}) =>

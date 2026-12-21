@@ -11,6 +11,7 @@ import ViewItem from './pages/Inventory/ViewItem'
 import Inventory from './pages/Inventory'
 import UploadCsv from './pages/Inventory/UploadCsv'
 import StockHistory from './pages/StockHistory'
+import ViewMovement from './pages/StockHistory/ViewMovement'
 import Dashboard from './pages/Dashboard'
 import Reports from './pages/Reports'
 import Settings from './pages/Settings'
@@ -131,6 +132,10 @@ export default function App() {
         <Route
           path="/stock-history"
           element={<ProtectedRoute allowedRoles={['COMPANY', 'STAFF']}><StockHistory /></ProtectedRoute>}
+        />
+        <Route
+          path="/stock-history/:movementId"
+          element={<ProtectedRoute allowedRoles={['COMPANY', 'STAFF']}><ViewMovement /></ProtectedRoute>}
         />
 
         <Route

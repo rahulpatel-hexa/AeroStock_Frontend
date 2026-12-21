@@ -78,6 +78,7 @@ const API = {
   },
   STOCK_MOVEMENTS: {
     LIST: '/stock-movements',
+    DETAIL: (id) => `/stock-movements/${id}`,
   },
   STOCK_HISTORY: {
     EXPORT: '/stock-history/export',
