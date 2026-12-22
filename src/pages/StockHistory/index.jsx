@@ -1,24 +1,12 @@
 import { useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { exportStockHistory } from '../../services/inventoryService'
 import { useStockMovements } from '../../hooks/useInventory'
 import DataTable from '../../components/common/DataTable'
 import Pagination from '../../components/common/Pagination'
-import { getStockHistoryColumns } from './stockHistoryColumns'
-
-const MOVEMENT_LABELS = {
-  RECEIVED: 'Received',
-  SOLD: 'Sold',
-  INTERNAL_USE: 'Internal Use',
-  ADJUSTMENT: 'Stock Adjustment',
-  RESERVED: 'Reserved',
-  OPENING: 'Opening',
-  RETURN: 'Return',
-  RELEASED: 'Released',
-}
-
-const movementLabel = (type) => MOVEMENT_LABELS[type] || type || '—'
+import { getStockHistoryColumns, movementLabel } from './stockHistoryColumns'
 
 const mapRow = (item) => ({
   id: item.id,
@@ -27,11 +15,14 @@ const mapRow = (item) => ({
   movementType: item.movementType,
   movement: movementLabel(item.movementType),
   quantity: Number(item.quantity ?? 0),
+  unitPrice: item.unitPrice,
+  currency: item.currency,
   // notes: item.notes || '—',
   user: item.userName || '—',
 })
 
 export default function StockHistory() {
+  const navigate = useNavigate()
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
@@ -139,11 +130,12 @@ export default function StockHistory() {
         <DataTable
           columns={columns}
           data={rows}
+          onRowClick={(row) => navigate(`/stock-history/${row.id}`)}
           isLoading={isLoading}
           isError={isError}
           errorMessage={error?.message}
           emptyText="No stock movements found"
-          minWidth={720}
+          minWidth={820}
         />
 
         <Pagination

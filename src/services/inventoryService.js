@@ -131,6 +131,11 @@ export const getStockMovements = async (params = {}) => {
   }
 }
 
+export const getStockMovement = async (id) => {
+  const { data } = await api.get(API.STOCK_MOVEMENTS.DETAIL(id))
+  return data.data
+}
+
 export const exportStockHistory = async (params = {}) => {
   const { data } = await api.get(API.STOCK_HISTORY.EXPORT, {
     params,

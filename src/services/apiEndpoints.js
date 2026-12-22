@@ -21,6 +21,16 @@ const API = {
     DETAIL: (id) => `/customers/${id}`,
     CREATE: '/customers',
     UPDATE: (id) => `/customers/${id}`,
+    ACTIVATE: (id) => `/customers/${id}/activate`,
+    DEACTIVATE: (id) => `/customers/${id}/deactivate`,
+  },
+  COMPANIES: {
+    LIST: '/companies',
+    DETAIL: (id) => `/companies/${id}`,
+    CREATE: '/companies',
+    UPDATE: (id) => `/companies/${id}`,
+    ACTIVATE: (id) => `/companies/${id}/activate`,
+    DEACTIVATE: (id) => `/companies/${id}/deactivate`,
   },
   INVOICES: {
     LIST: '/invoices',
@@ -46,6 +56,14 @@ const API = {
     ACTIVATE_SUBCATEGORY: (id) => `/subcategories/${id}/activate`,
     DEACTIVATE_SUBCATEGORY: (id) => `/subcategories/${id}/deactivate`,
   },
+  MANUFACTURERS: {
+    LIST: '/manufacturers',
+    ALL: '/manufacturers/all',
+    CREATE: '/manufacturers',
+    UPDATE: (id) => `/manufacturers/${id}`,
+    ACTIVATE: (id) => `/manufacturers/${id}/activate`,
+    DEACTIVATE: (id) => `/manufacturers/${id}/deactivate`,
+  },
   INVENTORY_ITEMS: {
     LIST: '/inventory-items',
     DETAIL: (id) => `/inventory-items/${id}`,
@@ -60,6 +78,7 @@ const API = {
   },
   STOCK_MOVEMENTS: {
     LIST: '/stock-movements',
+    DETAIL: (id) => `/stock-movements/${id}`,
   },
   STOCK_HISTORY: {
     EXPORT: '/stock-history/export',

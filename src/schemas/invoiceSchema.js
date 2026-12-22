@@ -33,8 +33,18 @@ export const invoiceSchema = z
         (value) => /^\d{4}-\d{2}-\d{2}$/.test(value),
         'Enter a valid invoice date'
       ),
-    phone: z.string(),
-    billingAddress: z.string(),
+    billingPhone: z
+      .string()
+      .trim()
+      .max(30, 'Phone must be at most 30 characters')
+      .refine(
+        (value) => !value || (/^(?=.*\d)\+?[0-9 ]*$/.test(value)),
+        'Enter a valid phone number'
+      ),
+    billingAddress: z
+      .string()
+      .trim()
+      .max(500, 'Billing address must be at most 500 characters'),
     items: z.array(invoiceItemSchema).min(1, 'Add at least one item'),
     paidAmount: z
       .string()

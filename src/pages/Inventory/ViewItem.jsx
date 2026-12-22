@@ -1,20 +1,24 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, ChevronLeft, ChevronRight, Package, PackagePlus, Pencil } from 'lucide-react'
+import {
+  ArrowLeft,
+  BarChart3,
+  CheckCircle2,
+  Info,
+  Package,
+  PackagePlus,
+  Pencil,
+  Warehouse,
+} from 'lucide-react'
+import DataTable from '../../components/common/DataTable'
+import Pagination from '../../components/common/Pagination'
 import { useInventoryItem, useItemStockMovements } from '../../hooks/useInventory'
+import {
+  getItemStockHistoryColumns,
+  movementLabel,
+} from '../StockHistory/stockHistoryColumns'
 
-const PAGE_SIZE = 10
-
-const MOVEMENT_LABELS = {
-  RECEIVED: 'Received',
-  SOLD: 'Sold',
-  INTERNAL_USE: 'Internal Use',
-  ADJUSTMENT: 'Stock Adjustment',
-  RESERVED: 'Reserved',
-  OPENING: 'Opening',
-  RETURN: 'Return',
-  RELEASED: 'Released',
-}
+const HISTORY_PAGE_SIZE = 2
 
 const dash = (value) => {
   if (value === null || value === undefined || value === '') return '—'
@@ -35,25 +39,16 @@ const formatDate = (value) => {
   return d.toLocaleDateString()
 }
 
-const formatMovementDate = (iso) => {
-  if (!iso) return '—'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
-}
-
-const movementLabel = (type) => MOVEMENT_LABELS[type] || type || '—'
-
 const labelName = (entity, id) => {
   if (entity?.name) return entity.name
   return dash(id)
 }
 
-function DetailField({ label, children }) {
+function DetailRow({ label, children }) {
   return (
-    <div className="min-w-0">
-      <p className="mb-1 text-xs font-medium text-slate-500">{label}</p>
-      <p className="break-words text-sm font-semibold text-slate-800">{children}</p>
+    <div className="grid min-w-0 grid-cols-1 gap-1 border-t border-slate-200 py-2.5 sm:grid-cols-[minmax(0,0.38fr)_minmax(0,0.62fr)] sm:gap-4">
+      <p className="text-sm text-slate-600">{label}</p>
+      <p className="break-words text-sm font-medium text-slate-900">{children}</p>
     </div>
   )
 }
@@ -61,14 +56,14 @@ function DetailField({ label, children }) {
 export default function ViewItem() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const [page, setPage] = useState(1)
+  const [historyPage, setHistoryPage] = useState(1)
   const { data: item, isLoading, isError, error } = useInventoryItem(id)
   const {
-    data: movementsData,
+    data: movementData,
     isLoading: movementsLoading,
     isError: movementsError,
     error: movementsErr,
-  } = useItemStockMovements(id, { page, limit: PAGE_SIZE })
+  } = useItemStockMovements(id, { page: historyPage, limit: HISTORY_PAGE_SIZE })
 
   if (isLoading) {
     return <p className="py-8 text-center text-sm text-slate-500">Loading item…</p>
@@ -105,17 +100,51 @@ export default function ViewItem() {
   }
 
   const attachments = item.attachments ?? []
-  const itemName = item.inventoryCode || item.description || `Item #${item.id}`
-  const movements = movementsData?.items ?? []
-  const pagination = movementsData?.pagination ?? {}
-  const totalRecords = Number(pagination.total ?? movements.length)
-  const totalPages = Math.max(
+  const movements = movementData?.items ?? []
+  const movementRows = movements.map((movement) => ({
+    ...movement,
+    date: movement.transactionDate || movement.createdAt,
+    movement: movementLabel(movement.movementType),
+    quantity: Number(movement.quantityChange ?? 0),
+    reference:
+      [movement.invoiceNumber, movement.reason, movement.notes]
+        .filter(Boolean)
+        .join(' · ') || '—',
+  }))
+  const movementPagination = movementData?.pagination ?? {}
+  const movementTotal = Number(movementPagination.total ?? movementRows.length)
+  const movementTotalPages = Math.max(
     1,
-    Number(pagination.totalPages ?? pagination.lastPage ?? Math.ceil(totalRecords / PAGE_SIZE) ?? 1)
+    Number(
+      movementPagination.totalPages ??
+        Math.ceil(movementTotal / HISTORY_PAGE_SIZE) ??
+        1
+    )
   )
-  const currentPage = Math.min(page, totalPages)
-  const showingFrom = movements.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1
-  const showingTo = movements.length === 0 ? 0 : showingFrom + movements.length - 1
+  const movementCurrentPage = Math.min(historyPage, movementTotalPages)
+  const movementShowingFrom =
+    movementRows.length === 0
+      ? 0
+      : (movementCurrentPage - 1) * HISTORY_PAGE_SIZE + 1
+  const movementShowingTo =
+    movementRows.length === 0
+      ? 0
+      : movementShowingFrom + movementRows.length - 1
+  const movementPageNumbers = Array.from(
+    { length: Math.min(3, movementTotalPages) },
+    (_, index) => {
+      if (movementTotalPages <= 3) return index + 1
+      if (movementCurrentPage <= 2) return index + 1
+      if (movementCurrentPage >= movementTotalPages - 1) {
+        return movementTotalPages - 2 + index
+      }
+      return movementCurrentPage - 1 + index
+    }
+  )
+  const movementColumns = getItemStockHistoryColumns({
+    currentPage: movementCurrentPage,
+    pageSize: HISTORY_PAGE_SIZE,
+  })
   const quantityOnHand = Number(item.quantityOnHand ?? 0)
   const quantityReserved = Number(item.quantityReserved ?? 0)
   const itemStatus =
@@ -130,13 +159,6 @@ export default function ViewItem() {
       : itemStatus === 'Reserved'
         ? 'bg-amber-50 text-amber-700'
         : 'bg-rose-50 text-rose-700'
-
-  const pageNumbers = Array.from({ length: Math.min(3, totalPages) }, (_, i) => {
-    if (totalPages <= 3) return i + 1
-    if (currentPage <= 2) return i + 1
-    if (currentPage >= totalPages - 1) return totalPages - 2 + i
-    return currentPage - 1 + i
-  })
 
   return (
     <div className="space-y-5">
@@ -181,191 +203,137 @@ export default function ViewItem() {
         </button> */}
       </header>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        <div className="flex flex-col gap-6 p-5 sm:flex-row sm:items-start sm:p-7">
-          <div className="flex size-36 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-100">
-            <div className="flex size-20 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#6c5ce7] shadow-sm">
-              <Package className="size-10" strokeWidth={1.8} />
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="flex flex-col gap-5 p-4 sm:flex-row sm:items-center sm:p-6">
+          <div className="flex min-w-0 flex-1 items-center gap-4">
+            <div className="flex size-20 shrink-0 items-center justify-center rounded-xl bg-violet-50 sm:size-24">
+              <div className="flex size-14 items-center justify-center rounded-xl bg-white text-[#6c5ce7] shadow-sm sm:size-16">
+                <Package className="size-8 sm:size-9" strokeWidth={1.8} />
+              </div>
+            </div>
+            <div className="min-w-0">
+              <h2 className="break-words text-lg font-bold text-slate-900 sm:text-2xl">
+                {item.description || item.inventoryCode || `Item #${item.id}`}
+              </h2>
+              <p className="mt-1 break-words text-sm text-slate-500">
+                Inventory ID: {dash(item.inventoryCode)}
+              </p>
+              <span
+                className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${statusClass}`}
+              >
+                <CheckCircle2 className="size-3.5" />
+                {itemStatus}
+              </span>
             </div>
           </div>
-          <div className="min-w-0 flex-1 pt-1">
-            <h2 className="break-words text-xl font-bold text-slate-800 sm:text-2xl">
-              {item.description || item.inventoryCode || `Item #${item.id}`}
-            </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Inventory ID: {dash(item.inventoryCode)}
-            </p>
-            <span className={`mt-3 inline-flex rounded-full px-3 py-1 text-xs font-semibold ${statusClass}`}>
-              {itemStatus}
-            </span>
-            <p className="mt-4 text-base font-bold text-slate-800">
+          <div className="flex items-center gap-4 border-t border-slate-200 pt-4 sm:min-w-[38%] sm:border-l sm:border-t-0 sm:pl-8 sm:pt-0">
+            <Warehouse className="size-8 shrink-0 text-slate-400 sm:size-10" strokeWidth={1.8} />
+            <p className="text-xl font-bold text-slate-900 sm:text-2xl">
               {quantityOnHand.toLocaleString()} {quantityOnHand === 1 ? 'unit' : 'units'} in stock
+              {quantityReserved > 0 && (
+                <span className="mt-1 block text-sm font-normal text-slate-500">
+                  {quantityReserved.toLocaleString()} {quantityReserved === 1 ? 'unit' : 'units'} reserved
+                </span>
+              )}
             </p>
-            {quantityReserved > 0 && (
-              <p className="mt-1 text-sm text-slate-500">
-                {quantityReserved.toLocaleString()} {quantityReserved === 1 ? 'unit' : 'units'} reserved
-              </p>
-            )}
           </div>
         </div>
-
-        <div className="border-t border-slate-200 px-5 py-5 sm:px-7 sm:py-6">
-          <h3 className="mb-5 text-sm font-bold text-slate-800">Item Information</h3>
-          <div className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
-            <DetailField label="Category">{labelName(item.category, item.categoryId)}</DetailField>
-            <DetailField label="Manufacturer">
-              {labelName(item.manufacturer, item.manufacturerId)}
-            </DetailField>
-            <DetailField label="Part Number">{dash(item.partNumber)}</DetailField>
-            <DetailField label="Serial Number">{dash(item.serialNumber)}</DetailField>
-            <DetailField label="Condition">{dash(item.conditionValue)}</DetailField>
-            <DetailField label="Storage Location">
-              {labelName(item.location, item.locationId)}
-            </DetailField>
-            <DetailField label="Subcategory">
-              {labelName(item.subcategory ?? item.subCategory, item.subcategoryId)}
-            </DetailField>
-            <DetailField label="Tracking Type">{dash(item.trackingType)}</DetailField>
-            <DetailField label="Quantity On Hand">{dash(item.quantityOnHand)}</DetailField>
-            <DetailField label="Quantity Reserved">{dash(item.quantityReserved)}</DetailField>
-            <DetailField label="Purchase Price">
-              {formatMoney(item.purchasePrice, item.currency)}
-            </DetailField>
-            <DetailField label="Asking Price">
-              {formatMoney(item.askingPrice, item.currency)}
-            </DetailField>
-            <DetailField label="Currency">{dash(item.currency)}</DetailField>
-            <DetailField label="Purchase Date">{formatDate(item.purchaseDate)}</DetailField>
-            <DetailField label="Notes">{dash(item.notes ?? item.note)}</DetailField>
-          </div>
-        </div>
-
-        {attachments.length > 0 && (
-          <div className="border-t border-slate-200 px-5 py-5 sm:px-7">
-            <h3 className="mb-3 text-sm font-bold text-slate-800">Attachments</h3>
-            <ul className="space-y-2">
-              {attachments.map((file, index) => {
-                const key = file.id ?? file.storageKey ?? index
-                const name = file.fileName ?? file.name ?? `Attachment ${index + 1}`
-                const href = file.url ?? file.storageKey
-                return (
-                  <li key={key} className="text-sm text-slate-700">
-                    {href ? (
-                      <a
-                        href={href}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="font-medium text-[#6c5ce7] hover:underline"
-                      >
-                        {name}
-                      </a>
-                    ) : (
-                      name
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-        )}
       </section>
 
-      {/* <div className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        <div className="border-b border-slate-100 px-6 py-4">
-          <h2 className="text-lg font-bold text-slate-800">Stock History</h2>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] text-left text-sm">
-            <thead>
-              <tr className="border-b border-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-400">
-                <th className="w-14 pl-6 pr-2 py-3 font-semibold">SN</th>
-                <th className="pl-2 pr-4 py-3 font-semibold">Date</th>
-                <th className="px-6 py-3 font-semibold">Inventory Item</th>
-                <th className="px-6 py-3 font-semibold">Movement</th>
-              </tr>
-            </thead>
-            <tbody>
-              {movementsLoading && (
-                <tr>
-                  <td colSpan={4} className="px-6 py-10 text-center text-slate-500">
-                    Loading stock history…
-                  </td>
-                </tr>
-              )}
-              {movementsError && (
-                <tr>
-                  <td colSpan={4} className="px-6 py-10 text-center text-red-500">
-                    {movementsErr?.message || 'Failed to load stock history'}
-                  </td>
-                </tr>
-              )}
-              {!movementsLoading && !movementsError && movements.length === 0 && (
-                <tr>
-                  <td colSpan={4} className="px-6 py-10 text-center text-slate-500">
-                    No stock movements found
-                  </td>
-                </tr>
-              )}
-              {!movementsLoading &&
-                !movementsError &&
-                movements.map((row, index) => (
-                  <tr key={row.id} className="border-b border-slate-50 last:border-0 hover:bg-slate-50/80">
-                    <td className="w-14 pl-6 pr-2 py-3.5 text-slate-600">
-                      {(currentPage - 1) * PAGE_SIZE + index + 1}
-                    </td>
-                    <td className="pl-2 pr-4 py-3.5 text-slate-600">
-                      {formatMovementDate(row.transactionDate)}
-                    </td>
-                    <td className="px-6 py-3.5 font-semibold text-slate-800">{itemName}</td>
-                    <td className="px-6 py-3.5 text-slate-700">
-                      {movementLabel(row.movementType)}
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.95fr)]">
+        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <h3 className="mb-2 flex items-center gap-3 text-base font-bold text-slate-900">
+            <Info className="size-5 shrink-0" />
+            Item Information
+          </h3>
+          <DetailRow label="Category">{labelName(item.category, item.categoryId)}</DetailRow>
+          <DetailRow label="Part Number">{dash(item.partNumber)}</DetailRow>
+          {String(item.trackingType).toUpperCase() === 'SERIALIZED' && (
+            <DetailRow label="Serial Number">{dash(item.serialNumber)}</DetailRow>
+          )}
+          <DetailRow label="Subcategory">
+            {labelName(item.subcategory ?? item.subCategory, item.subcategoryId)}
+          </DetailRow>
+          <DetailRow label="Quantity On Hand">{dash(item.quantityOnHand)}</DetailRow>
+          <DetailRow label="Unit Price">{formatMoney(item.purchasePrice, item.currency)}</DetailRow>
+          <DetailRow label="Currency">{dash(item.currency)}</DetailRow>
+          <DetailRow label="Notes">{dash(item.notes ?? item.note)}</DetailRow>
+        </section>
 
-        <div className="flex flex-col gap-3 border-t border-slate-100 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-slate-500">
-            Showing {showingFrom}–{showingTo} of {totalRecords.toLocaleString()} items
+        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <h3 className="mb-2 flex items-center gap-3 text-base font-bold text-slate-900">
+            <BarChart3 className="size-5 shrink-0" />
+            Stock Details
+          </h3>
+          <DetailRow label="Manufacturer">
+            {labelName(item.manufacturer, item.manufacturerId)}
+          </DetailRow>
+          <DetailRow label="Condition">{dash(item.conditionValue)}</DetailRow>
+          <DetailRow label="Tracking Type">{dash(item.trackingType)}</DetailRow>
+          <DetailRow label="Quantity Reserved">{dash(item.quantityReserved)}</DetailRow>
+          <DetailRow label="Selling Price">{formatMoney(item.askingPrice, item.currency)}</DetailRow>
+          <DetailRow label="Purchase Date">{formatDate(item.purchaseDate)}</DetailRow>
+        </section>
+      </div>
+
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="px-4 py-4 sm:px-5">
+          <h3 className="text-base font-bold text-slate-900">Stock History</h3>
+          <p className="mt-1 text-sm text-slate-500">
+            Stock movements recorded for this item
           </p>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              disabled={currentPage <= 1 || movementsLoading}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
-              aria-label="Previous page"
-            >
-              <ChevronLeft className="size-4" />
-            </button>
-            {pageNumbers.map((n) => (
-              <button
-                key={n}
-                type="button"
-                onClick={() => setPage(n)}
-                className={`min-w-8 rounded-lg px-2.5 py-1 text-sm font-medium ${
-                  currentPage === n
-                    ? 'bg-[#6c5ce7] text-white'
-                    : 'text-slate-600 hover:bg-slate-100'
-                }`}
-              >
-                {n}
-              </button>
-            ))}
-            <button
-              type="button"
-              disabled={currentPage >= totalPages || movementsLoading}
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
-              aria-label="Next page"
-            >
-              <ChevronRight className="size-4" />
-            </button>
-          </div>
         </div>
-      </div> */}
+        <DataTable
+          columns={movementColumns}
+          data={movementRows}
+          isLoading={movementsLoading}
+          isError={movementsError}
+          errorMessage={movementsErr?.message || 'Failed to load stock history'}
+          emptyText="No stock movements found for this item"
+          minWidth={850}
+          onRowClick={(movement) => navigate(`/stock-history/${movement.id}`)}
+        />
+        <Pagination
+          currentPage={movementCurrentPage}
+          totalPages={movementTotalPages}
+          showingFrom={movementShowingFrom}
+          showingTo={movementShowingTo}
+          totalRecords={movementTotal}
+          pageNumbers={movementPageNumbers}
+          isLoading={movementsLoading}
+          onPageChange={setHistoryPage}
+          pageSize={HISTORY_PAGE_SIZE}
+        />
+      </section>
+
+      {attachments.length > 0 && (
+        <section className="rounded-xl border border-slate-200 bg-white px-4 py-5 shadow-sm sm:px-5">
+          <h3 className="mb-3 text-sm font-bold text-slate-900">Attachments</h3>
+          <ul className="space-y-2">
+            {attachments.map((file, index) => {
+              const key = file.id ?? file.storageKey ?? index
+              const name = file.fileName ?? file.name ?? `Attachment ${index + 1}`
+              const href = file.url ?? file.storageKey
+              return (
+                <li key={key} className="text-sm text-slate-700">
+                  {href ? (
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-medium text-[#6c5ce7] hover:underline"
+                    >
+                      {name}
+                    </a>
+                  ) : (
+                    name
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
     </div>
   )
 }

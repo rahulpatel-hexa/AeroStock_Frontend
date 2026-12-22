@@ -29,6 +29,7 @@ export default function LogStock() {
 
   const [movementType, setMovementType] = useState('RECEIVED')
   const [quantity, setQuantity] = useState('')
+  const [unitPrice, setUnitPrice] = useState('')
   const [fromReserved, setFromReserved] = useState(false)
   const [transactionDate, setTransactionDate] = useState(todayIso)
   const [notes, setNotes] = useState('')
@@ -67,6 +68,10 @@ export default function LogStock() {
       setError('Enter a whole number greater than 0')
       return
     }
+    if (unitPrice && !/^\d+(?:\.\d{0,2})?$/.test(unitPrice)) {
+      setError('Enter a valid unit price with up to 2 decimal places')
+      return
+    }
     if (movementType === 'RELEASED' && selected.trackingType?.toUpperCase() === 'SERIALIZED' && Number(quantity) !== 1) {
       setError('Serialized items can only release one item at a time')
       return
@@ -91,6 +96,8 @@ export default function LogStock() {
     const payload = {
       movementType,
       quantity: Number(quantity),
+      unitPrice: unitPrice === '' ? null : Number(unitPrice),
+      currency: selected.currency,
       transactionDate,
       notes: emptyToNull(notes),
       ...(movementType === 'SOLD' && fromReserved ? { fromReserved: true } : {}),
@@ -98,7 +105,7 @@ export default function LogStock() {
 
     try {
       await createMovement.mutateAsync({ id: itemId, payload })
-      navigate('/inventory')
+      navigate(`/inventory/${itemId}`)
     } catch {
       // Error toast handled by useCreateStockMovement
     }
@@ -190,7 +197,7 @@ export default function LogStock() {
           </label>
         )}
 
-        <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
           <label className="block text-xs font-semibold text-slate-500">
             Number of items *
             <input
@@ -201,6 +208,27 @@ export default function LogStock() {
                 setError('')
               }}
               placeholder="5"
+              className={`${inputClass(Boolean(error))} mt-2`}
+            />
+          </label>
+          <label className="block text-xs font-semibold text-slate-500">
+            Unit Price
+            <input
+              type="text"
+              inputMode="decimal"
+              value={unitPrice}
+              onChange={(e) => {
+                const cleaned = e.target.value.replace(/[^\d.]/g, '')
+                const [whole, ...fraction] = cleaned.split('.')
+                const normalizedWhole = whole.slice(0, 13) || (fraction.length ? '0' : '')
+                setUnitPrice(
+                  fraction.length
+                    ? `${normalizedWhole}.${fraction.join('').slice(0, 2)}`
+                    : normalizedWhole
+                )
+                setError('')
+              }}
+              placeholder="0.00"
               className={`${inputClass(Boolean(error))} mt-2`}
             />
           </label>

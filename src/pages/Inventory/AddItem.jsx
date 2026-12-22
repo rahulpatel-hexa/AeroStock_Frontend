@@ -7,8 +7,7 @@ import { inventorySchema } from '../../schemas/inventorySchema'
 import { CONDITIONS, CURRENCIES } from '../../utils/constants'
 import { inputClass } from '../../utils/helpers'
 import { useAllCategories, useAllSubCategories } from '../../hooks/useCategories'
-import { useManufacturers } from '../../hooks/useManufacturers'
-import { useLocations } from '../../hooks/useLocations'
+import { useAllManufacturers } from '../../hooks/useManufacturers'
 import { useCreateInventoryItem } from '../../hooks/useInventory'
 import { buildInventoryFormData } from '../../services/inventoryService'
 
@@ -16,20 +15,14 @@ export default function AddItem() {
   const navigate = useNavigate()
   const createMutation = useCreateInventoryItem()
   const { data: categories = [], isLoading: categoriesLoading } = useAllCategories()
-  const { data: manufacturers = [], isLoading: manufacturersLoading } = useManufacturers({
-    page: 1,
-    limit: 100,
-  })
-  const { data: locations = [], isLoading: locationsLoading } = useLocations({
-    page: 1,
-    limit: 100,
-  })
+  const { data: manufacturers = [], isLoading: manufacturersLoading } = useAllManufacturers()
 
   const {
     register,
     handleSubmit,
     watch,
     setValue,
+    clearErrors,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(inventorySchema),
@@ -44,7 +37,7 @@ export default function AddItem() {
       condition: '',
       storageLocation: '',
       quantity: '',
-      currency: 'USD',
+      currency: 'INR',
       purchasePrice: '',
       askingPrice: '',
       purchaseDate: '',
@@ -55,6 +48,7 @@ export default function AddItem() {
   const selectedCategoryId = watch('category')
   const trackingType = watch('trackingType')
 
+  const { onChange: onTrackingTypeChange, ...trackingTypeRegister } = register('trackingType')
   const { data: subCategories = [], isLoading: subCategoriesLoading } =
     useAllSubCategories(selectedCategoryId)
 
@@ -103,7 +97,19 @@ export default function AddItem() {
             { value: 'serialized', label: 'Serialized' },
           ].map((t) => (
             <label key={t.value}>
-              <input type="radio" value={t.value} className="peer sr-only" {...register('trackingType')} />
+              <input
+                type="radio"
+                value={t.value}
+                className="peer sr-only"
+                {...trackingTypeRegister}
+                onChange={(e) => {
+                  onTrackingTypeChange(e)
+                  if (e.target.value !== 'serialized') {
+                    setValue('serialNumber', '', { shouldDirty: true })
+                  }
+                  clearErrors(['quantity', 'serialNumber'])
+                }}
+              />
               <span className={pill}>{t.label}</span>
             </label>
           ))}
@@ -181,19 +187,15 @@ export default function AddItem() {
             <input placeholder="Enter part number" className={inputClass(errors.partNumber)} {...register('partNumber')} />
           </FormField>
 
-          <FormField
-            label="Serial Number"
-            required={trackingType === 'serialized'}
-            error={errors.serialNumber}
-          >
-            <input
-              placeholder={
-                trackingType === 'serialized' ? 'Enter serial number' : 'Optional serial number'
-              }
-              className={inputClass(errors.serialNumber)}
-              {...register('serialNumber')}
-            />
-          </FormField>
+          {trackingType === 'serialized' && (
+            <FormField label="Serial Number" required error={errors.serialNumber}>
+              <input
+                placeholder="Enter serial number"
+                className={inputClass(errors.serialNumber)}
+                {...register('serialNumber')}
+              />
+            </FormField>
+          )}
 
           <FormField label="Condition" required error={errors.condition}>
             <select className={inputClass(errors.condition)} {...register('condition')}>
@@ -204,22 +206,14 @@ export default function AddItem() {
             </select>
           </FormField>
 
-          <FormField label="Storage Location" error={errors.storageLocation}>
+          {/* <FormField label="Storage Location" error={errors.storageLocation}>
             <select
               className={inputClass(errors.storageLocation)}
-              disabled={locationsLoading}
               {...register('storageLocation')}
             >
-              <option value="">
-                {locationsLoading ? 'Loading locations…' : 'Select storage location'}
-              </option>
-              {locations.map((loc) => (
-                <option key={loc.id} value={String(loc.id)}>
-                  {loc.name}
-                </option>
-              ))}
+              <option value="">Select storage location</option>
             </select>
-          </FormField>
+          </FormField> */}
 
           <FormField label="Quantity" required error={errors.quantity}>
             <input

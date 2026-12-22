@@ -4,7 +4,7 @@ import { getCustomerColumns } from './customerColumns'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Search } from 'lucide-react'
-import { useCustomersPage } from '../../hooks/useCustomers'
+import { useCustomersPage, useUpdateCustomerStatus } from '../../hooks/useCustomers'
 
 export default function Customers() {
   const navigate = useNavigate()
@@ -20,6 +20,11 @@ export default function Customers() {
   }, [page, pageSize, search])
 
   const { data, isLoading, isError, error } = useCustomersPage(listParams)
+  const {
+    mutate: updateStatus,
+    isPending: isStatusPending,
+    variables: statusVariables,
+  } = useUpdateCustomerStatus()
 
   const customers = data?.items ?? []
   const pagination = data?.pagination ?? {}
@@ -60,8 +65,11 @@ export default function Customers() {
         currentPage,
         pageSize,
         navigate,
+        updateStatus,
+        isStatusPending,
+        statusVariables,
       }),
-    [currentPage, pageSize, navigate]
+    [currentPage, pageSize, navigate, updateStatus, isStatusPending, statusVariables]
   )
 
   return (

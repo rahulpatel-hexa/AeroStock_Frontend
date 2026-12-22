@@ -5,9 +5,7 @@ import { useAuthStore } from '../../store/authStore'
 
 export default function Sidebar() {
     const user = useAuthStore((s) => s.user)
-    const navItems = NAV_ITEMS.filter(
-        (item) => item.path !== '/users' || user?.role === 'ADMIN'
-    )
+    const navItems = NAV_ITEMS.filter((item) => item.roles.includes(user?.role))
 
     return (
         <aside className="flex h-screen w-64 shrink-0 flex-col bg-[#1e2342] text-white">

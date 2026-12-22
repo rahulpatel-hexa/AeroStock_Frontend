@@ -30,3 +30,11 @@ export const updateCustomer = async ({ id, ...payload }) => {
   const { data } = await api.put(API.CUSTOMERS.UPDATE(id), payload)
   return data.data.customer ?? data.data
 }
+
+export const updateCustomerStatus = async ({ id, isActive }) => {
+  const path = isActive
+    ? API.CUSTOMERS.ACTIVATE(id)
+    : API.CUSTOMERS.DEACTIVATE(id)
+  const { data } = await api.patch(path)
+  return data.data.customer ?? data.data
+}
