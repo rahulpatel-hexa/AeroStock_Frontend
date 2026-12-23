@@ -12,10 +12,12 @@ export const useLogin = () => {
     mutationFn: loginApi,
     onSuccess: ({ token, user }) => {
       setAuth({ user, token })
+      window.sessionStorage.removeItem('inactive-account-notice')
       toast.success('Login successful')
       navigate('/dashboard', { replace: true })
     },
     onError: (error) => {
+      if (error.code === 'COMPANY_INACTIVE' || error.code === 'USER_INACTIVE') return
       toast.error(error.message) // api.js ne already clean message bana diya hai
     },
   })

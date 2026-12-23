@@ -65,7 +65,7 @@ export default function App() {
 
       <Route
         element={
-          <ProtectedRoute>
+          <ProtectedRoute requireValidation>
             <AdminLayout />
           </ProtectedRoute>
         }

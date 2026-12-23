@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Navigate } from 'react-router-dom'
 import { Eye, EyeOff } from 'lucide-react'
@@ -7,8 +7,24 @@ import { useLogin } from '../../hooks/useAuth'
 
 export default function Login() {
     const token = useAuthStore((s) => s.token)
-    const { mutate: login, isPending } = useLogin()
+    const user = useAuthStore((s) => s.user)
+    const { mutate: login, isPending, error } = useLogin()
     const [showPassword, setShowPassword] = useState(false)
+    const [inactiveNotice, setInactiveNotice] = useState(() =>
+        window.sessionStorage.getItem('inactive-account-notice')
+    )
+
+    useEffect(() => {
+        if (inactiveNotice) {
+            window.sessionStorage.removeItem('inactive-account-notice')
+        }
+
+        const showInactiveNotice = (event) => {
+            setInactiveNotice(event.detail)
+        }
+        window.addEventListener('account-inactive', showInactiveNotice)
+        return () => window.removeEventListener('account-inactive', showInactiveNotice)
+    }, [inactiveNotice])
 
     const {
         register,
@@ -16,7 +32,7 @@ export default function Login() {
         formState: { errors },
     } = useForm({ defaultValues: { email: '', password: '' } })
 
-    if (token) return <Navigate to="/dashboard" replace />
+    if (token && user) return <Navigate to="/dashboard" replace />
 
     const onSubmit = (data) => login(data)
 
@@ -44,6 +60,16 @@ export default function Login() {
 
                 <h2 className="text-2xl font-bold text-slate-800">Welcome back</h2>
                 <p className="mb-6 mt-1 text-sm text-slate-500">Login to your account</p>
+
+                {(inactiveNotice || error?.code === 'COMPANY_INACTIVE' || error?.code === 'USER_INACTIVE') && (
+                    <p role="alert" className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+                        {inactiveNotice || (
+                            error.code === 'COMPANY_INACTIVE'
+                                ? 'Your company account is inactive. Please contact the administrator.'
+                                : 'Your account is inactive. Please contact your company admin.'
+                        )}
+                    </p>
+                )}
 
                 <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
                     {/* Email */}

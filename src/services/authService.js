@@ -11,6 +11,11 @@ export const loginApi = async (credentials) => {
   }
 }
 
+export const getCurrentUserApi = async () => {
+  const { data } = await api.get(API.AUTH.ME)
+  return data.data.user
+}
+
 export const updateMeApi = async ({ name }) => {
   const { data } = await api.put(API.AUTH.ME, { name })
   return data.data.user
