@@ -9,6 +9,7 @@ export default function AddCompany() {
   const { mutate: createCompany, isPending, error } = useCreateCompany()
   const initialValues = useMemo(
     () => ({
+      companyName: '',
       name: '',
       email: '',
       password: '',
@@ -23,6 +24,7 @@ export default function AddCompany() {
   const handleSubmit = (values, { logo }) => {
     createCompany(
       {
+        companyName: values.companyName,
         name: values.name,
         email: values.email,
         password: values.password,

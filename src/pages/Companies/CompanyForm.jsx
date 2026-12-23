@@ -19,6 +19,7 @@ const getServerFieldErrors = (error) => {
 
   if (!fieldErrors || typeof fieldErrors !== 'object') {
     const message = error?.message?.toLowerCase() ?? ''
+    if (message.includes('company name')) return { companyName: error.message }
     if (message.includes('email')) return { email: error.message }
     if (message.includes('gstin')) return { gstin: error.message }
     if (message.includes('phone')) return { phone: error.message }
@@ -29,7 +30,7 @@ const getServerFieldErrors = (error) => {
   const mappedErrors = Object.fromEntries(
     Object.entries(fieldErrors)
       .filter(([field]) =>
-        ['name', 'email', 'password', 'gstin', 'phone', 'address', 'pincode', 'logo'].includes(field)
+        ['companyName', 'name', 'email', 'password', 'gstin', 'phone', 'address', 'pincode', 'logo'].includes(field)
       )
       .map(([field, value]) => [
         field,
@@ -40,6 +41,7 @@ const getServerFieldErrors = (error) => {
   if (Object.keys(mappedErrors).length > 0) return mappedErrors
 
   const message = error?.message?.toLowerCase() ?? ''
+  if (message.includes('company name')) return { companyName: error.message }
   if (message.includes('email')) return { email: error.message }
   if (message.includes('gstin')) return { gstin: error.message }
   if (message.includes('phone')) return { phone: error.message }
@@ -159,8 +161,12 @@ export default function CompanyForm({
         <h2 className="mb-4 text-lg font-bold text-slate-800">Company Information</h2>
 
         <div className="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
-          <FormField label="Name" required error={errors.name}>
-            <input placeholder="Acme Aviation Pvt Ltd" className={inputClass(errors.name)} {...register('name')} />
+          <FormField label="Company Name" required error={errors.companyName}>
+            <input placeholder="Acme Aviation Pvt Ltd" className={inputClass(errors.companyName)} {...register('companyName')} />
+          </FormField>
+
+          <FormField label="Contact Person Name" required error={errors.name}>
+            <input placeholder="e.g. Rahul Sharma" className={inputClass(errors.name)} {...register('name')} />
           </FormField>
 
           <FormField label="Email" required error={errors.email}>

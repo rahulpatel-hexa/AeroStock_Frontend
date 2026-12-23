@@ -19,12 +19,12 @@ function CompanyLogo({ company }) {
       {company.logoUrl && !imageFailed ? (
         <img
           src={company.logoUrl}
-          alt={`${company.name} logo`}
+          alt={`${company.companyName || company.name} logo`}
           className="size-full object-cover"
           onError={() => setImageFailed(true)}
         />
       ) : (
-        getNameInitials(company.name)
+        getNameInitials(company.companyName || company.name)
       )}
     </div>
   )
@@ -124,7 +124,7 @@ export default function ViewCompany() {
           <CompanyLogo company={company} />
           <div className="min-w-0 flex-1 pt-1">
             <h2 className="break-words text-xl font-bold text-slate-800 sm:text-2xl">
-              {company.name || '—'}
+              {company.companyName || '—'}
             </h2>
             <p className="mt-1 break-words text-sm text-slate-500">{company.email || '—'}</p>
             <span className={`mt-3 inline-flex rounded-full px-3 py-1 text-xs font-semibold ${statusClass}`}>
@@ -136,7 +136,8 @@ export default function ViewCompany() {
         <div className="border-t border-slate-200 px-5 py-5 sm:px-7 sm:py-6">
           <h3 className="mb-5 text-sm font-bold text-slate-800">Company Information</h3>
           <div className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
-            <DetailField label="Name">{company.name || '—'}</DetailField>
+            <DetailField label="Company Name">{company.companyName || '—'}</DetailField>
+            <DetailField label="Contact Person Name">{company.name || '—'}</DetailField>
             <DetailField label="Email">{company.email || '—'}</DetailField>
             <DetailField label="Phone">{company.phone || '—'}</DetailField>
             <DetailField label="GSTIN">{company.gstin || '—'}</DetailField>

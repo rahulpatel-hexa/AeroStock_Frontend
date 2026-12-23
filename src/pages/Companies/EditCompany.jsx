@@ -12,6 +12,7 @@ export default function EditCompany() {
 
   const initialValues = useMemo(
     () => ({
+      companyName: company?.companyName ?? '',
       name: company?.name ?? '',
       email: company?.email ?? '',
       gstin: company?.gstin ?? '',
@@ -25,6 +26,7 @@ export default function EditCompany() {
   const handleSubmit = (values, { logo, removeLogo }) => {
     const payload = {
       id,
+      companyName: values.companyName,
       name: values.name,
       email: values.email,
       gstin: values.gstin || undefined,

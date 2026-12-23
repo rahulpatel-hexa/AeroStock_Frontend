@@ -65,7 +65,7 @@ export default function Companies() {
     ({ id, isActive }) => {
       if (!isActive) {
         const company = companies.find((item) => item.id === id)
-        setCompanyToDisable(company ?? { id, name: 'this company' })
+        setCompanyToDisable(company ?? { id, companyName: 'this company' })
         return
       }
       updateStatus({ id, isActive })
@@ -109,7 +109,7 @@ export default function Companies() {
             type="search"
             value={search}
             onChange={(event) => handleSearch(event.target.value)}
-            placeholder="Search name, email, or GSTIN..."
+            placeholder="Search company, contact, email, or GSTIN..."
             className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-[#6c5ce7] focus:ring-2 focus:ring-[#6c5ce7]/20"
           />
         </div>
@@ -136,7 +136,7 @@ export default function Companies() {
           errorMessage={error?.message}
           emptyText="No companies found"
           onRowClick={(company) => navigate(`/companies/${company.id}`)}
-          minWidth={1000}
+          minWidth={1150}
         />
 
         <Pagination
@@ -159,7 +159,7 @@ export default function Companies() {
         onClose={() => !isStatusPending && setCompanyToDisable(null)}
       >
         <p className="text-sm text-slate-600">
-          Disable {companyToDisable?.name || 'this company'}? They will no longer be able to access the application.
+          Disable {companyToDisable?.companyName || 'this company'}? They will no longer be able to access the application.
         </p>
         <div className="mt-6 flex justify-end gap-3">
           <button

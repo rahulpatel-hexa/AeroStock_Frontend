@@ -4,6 +4,7 @@ const gstinPattern =
   /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/
 
 const companyFields = {
+  companyName: z.string().trim().min(2, 'Minimum 2 characters').max(150, 'Maximum 150 characters'),
   name: z.string().trim().min(2, 'Minimum 2 characters').max(150, 'Maximum 150 characters'),
   email: z
     .string()

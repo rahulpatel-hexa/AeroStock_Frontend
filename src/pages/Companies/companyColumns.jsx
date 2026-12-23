@@ -18,12 +18,12 @@ function CompanyLogo({ company }) {
       {imageUrl && failedImageUrl !== imageUrl ? (
         <img
           src={imageUrl}
-          alt={`${company.name} logo`}
+          alt={`${company.companyName || company.name} logo`}
           className="size-full object-cover"
           onError={() => setFailedImageUrl(imageUrl)}
         />
       ) : (
-        getNameInitials(company.name)
+        getNameInitials(company.companyName || company.name)
       )}
     </span>
   )
@@ -43,7 +43,14 @@ export function getCompanyColumns({
       cell: ({ row }) => <CompanyLogo company={row.original} />,
     },
     {
-      header: 'Name',
+      header: 'Company Name',
+      accessorKey: 'companyName',
+      cell: ({ getValue }) => (
+        <span className="font-semibold text-slate-800">{getValue() || '—'}</span>
+      ),
+    },
+    {
+      header: 'Contact Person Name',
       accessorKey: 'name',
       cell: ({ getValue }) => (
         <span className="font-semibold text-slate-800">{getValue() || '—'}</span>
@@ -86,7 +93,7 @@ export function getCompanyColumns({
               onChange={(event) =>
                 updateStatus({ id: company.id, isActive: event.target.checked })
               }
-              aria-label={`${company.name} active status`}
+              aria-label={`${company.companyName || company.name} active status`}
             />
             <span className="relative h-6 w-11 rounded-full bg-slate-300 transition peer-checked:bg-emerald-500 after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition peer-checked:after:translate-x-5" />
           </label>
