@@ -47,15 +47,16 @@ function UserAvatar({ profileImageUrl, logoUrl, userName, companyName, initials 
 
 export default function UserMenu() {
     const user = useAuthStore((s) => s.user)
-    console.log('UserMenu user:', user) // Debugging line to check the user object
     const logout = useAuthStore((s) => s.logout)
     const navigate = useNavigate()
 
     if (!user) return null
 
-    const initials = getInitials(user.name) || '?'
     const companyName = user.company?.companyName || user.company?.name
     const logoUrl = user.company?.logoUrl
+    const isCompany = user.role === 'COMPANY'
+    const profileImageUrl = isCompany ? null : user.profileImageUrl
+    const initials = getInitials(isCompany ? companyName || user.name : user.name) || '?'
 
     const handleLogout = () => {
         logout()
@@ -67,7 +68,7 @@ export default function UserMenu() {
         <Menu>
             <MenuButton className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-white/10 data-[open]:bg-white/10 focus:outline-none">
                 <UserAvatar
-                    profileImageUrl={user.profileImageUrl}
+                    profileImageUrl={profileImageUrl}
                     logoUrl={logoUrl}
                     userName={user.name}
                     companyName={companyName}
@@ -92,7 +93,7 @@ export default function UserMenu() {
             >
                 <div className="flex items-center gap-3 border-b border-slate-200 px-3 py-3">
                     <UserAvatar
-                        profileImageUrl={user.profileImageUrl}
+                        profileImageUrl={profileImageUrl}
                         logoUrl={logoUrl}
                         userName={user.name}
                         companyName={companyName}
