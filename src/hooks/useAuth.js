@@ -29,7 +29,11 @@ export const useUpdateProfile = () => {
   return useMutation({
     mutationFn: updateMeApi,
     onSuccess: (user) => {
-      setAuth({ user, token: useAuthStore.getState().token })
+      const currentUser = useAuthStore.getState().user
+      setAuth({
+        user: { ...user, company: user.company ?? currentUser?.company ?? null },
+        token: useAuthStore.getState().token,
+      })
       toast.success('Profile updated successfully')
     },
     onError: (error) => {

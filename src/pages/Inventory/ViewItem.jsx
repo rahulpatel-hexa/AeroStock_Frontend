@@ -18,7 +18,7 @@ import {
   movementLabel,
 } from '../StockHistory/stockHistoryColumns'
 
-const HISTORY_PAGE_SIZE = 2
+const HISTORY_PAGE_SIZE = 10
 
 const dash = (value) => {
   if (value === null || value === undefined || value === '') return '—'
