@@ -16,8 +16,54 @@ export const getCurrentUserApi = async () => {
   return data.data.user
 }
 
-export const updateMeApi = async ({ name }) => {
-  const { data } = await api.put(API.AUTH.ME, { name })
+export const updateMeApi = async (payload) => {
+  const {
+    name,
+    companyName,
+    gstin,
+    phone,
+    address,
+    pincode,
+    logo,
+    removeLogo,
+    profileImage,
+    removeProfileImage,
+  } = payload
+  const requestFields = {
+    name,
+    companyName,
+    gstin,
+    phone,
+    address,
+    pincode,
+    removeLogo,
+    removeProfileImage,
+  }
+  const image = logo || profileImage
+  let requestBody = Object.fromEntries(
+    Object.entries(requestFields).filter(([, value]) => value !== undefined)
+  )
+  let config
+
+  if (image) {
+    requestBody = new FormData()
+    Object.entries(requestFields)
+      .filter(([, value]) => value !== undefined)
+      .forEach(([key, value]) => requestBody.append(key, String(value)))
+    requestBody.append(logo ? 'logo' : 'profileImage', image)
+    config = {
+      transformRequest: [
+        (body, headers) => {
+          if (body instanceof FormData) {
+            delete headers['Content-Type']
+          }
+          return body
+        },
+      ],
+    }
+  }
+
+  const { data } = await api.put(API.AUTH.ME, requestBody, config)
   return data.data.user
 }
 

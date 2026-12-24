@@ -1,7 +1,12 @@
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { loginApi, updateMeApi, changePasswordApi } from '../services/authService'
+import {
+  getCurrentUserApi,
+  loginApi,
+  updateMeApi,
+  changePasswordApi,
+} from '../services/authService'
 import { useAuthStore } from '../store/authStore'
 
 export const useLogin = () => {
@@ -27,7 +32,10 @@ export const useUpdateProfile = () => {
   const setAuth = useAuthStore((s) => s.setAuth)
 
   return useMutation({
-    mutationFn: updateMeApi,
+    mutationFn: async (payload) => {
+      await updateMeApi(payload)
+      return getCurrentUserApi()
+    },
     onSuccess: (user) => {
       const currentUser = useAuthStore.getState().user
       setAuth({
