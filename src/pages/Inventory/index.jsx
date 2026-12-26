@@ -5,6 +5,7 @@ import { useInventoryItems, useUpdateInventoryItemStatus } from '../../hooks/use
 import DataTable from '../../components/common/DataTable'
 import Pagination from '../../components/common/Pagination'
 import { getInventoryColumns } from './inventoryColumns'
+import { useAuthStore } from '../../store/authStore'
 
 const STATUS_FILTERS = [
   { key: 'All', label: 'All', activeClass: 'bg-[#6c5ce7] text-white', idleClass: 'bg-slate-100 text-slate-600' },
@@ -33,6 +34,8 @@ const mapItem = (item) => ({
 
 export default function Inventory() {
   const navigate = useNavigate()
+  const user = useAuthStore((s) => s.user)
+  const canManageInventory = user?.role === 'COMPANY'
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('All')
   const [page, setPage] = useState(1)
@@ -99,8 +102,9 @@ export default function Inventory() {
         updateStatus,
         isStatusPending,
         statusVariables,
+        canManageInventory,
       }),
-    [currentPage, pageSize, navigate, updateStatus, isStatusPending, statusVariables]
+    [currentPage, pageSize, navigate, updateStatus, isStatusPending, statusVariables, canManageInventory]
   )
 
   return (
@@ -130,19 +134,21 @@ export default function Inventory() {
             className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-[#6c5ce7] focus:ring-2 focus:ring-[#6c5ce7]/20"
           />
         </div>
-        <select
-          aria-label="Item Status"
-          value={itemStatus}
-          onChange={(event) => {
-            setItemStatus(event.target.value)
-            setPage(1)
-          }}
-          className="h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-[#6c5ce7] focus:ring-2 focus:ring-[#6c5ce7]/20 sm:w-auto sm:min-w-[160px]"
-        >
-          <option value="">All</option>
-          <option value="active">Active</option>
-          <option value="inactive">Inactive</option>
-        </select>
+        {user?.role === 'COMPANY' && (
+          <select
+            aria-label="Item Status"
+            value={itemStatus}
+            onChange={(event) => {
+              setItemStatus(event.target.value)
+              setPage(1)
+            }}
+            className="h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-[#6c5ce7] focus:ring-2 focus:ring-[#6c5ce7]/20 sm:w-auto sm:min-w-[160px]"
+          >
+            <option value="">All</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+        )}
         <div className="flex shrink-0 gap-2">
           {/* <button
             type="button"

@@ -79,15 +79,20 @@ export default function AddInvoice() {
     isLoading: inventoryLoading,
     isError: inventoryError,
     error: inventoryQueryError,
+    refetch: refetchInventory,
   } = useInventoryItems({ page: 1, limit: 100 })
 
+  const allInventoryItems = useMemo(
+    () => inventoryData?.items ?? [],
+    [inventoryData?.items]
+  )
   const customers = useMemo(
     () => (customerData?.items ?? []).filter((customer) => customer.isActive),
     [customerData?.items]
   )
   const inventoryItems = useMemo(
-    () => (inventoryData?.items ?? []).filter((item) => item.isActive),
-    [inventoryData?.items]
+    () => allInventoryItems.filter((item) => item.isActive),
+    [allInventoryItems]
   )
 
   const {
@@ -162,6 +167,19 @@ export default function AddInvoice() {
       .map((row) => row.inventoryItemId)
       .filter(Boolean)
   )
+  const hasInactiveSelected = itemRows.some((row) =>
+    allInventoryItems.some(
+      (item) =>
+        String(item.id) === String(row.inventoryItemId) && !item.isActive
+    )
+  )
+  const hasUnavailableSelected = itemRows.some(
+    (row) =>
+      row.inventoryItemId &&
+      !allInventoryItems.some(
+        (item) => String(item.id) === String(row.inventoryItemId)
+      )
+  )
   const subtotal = itemRows.reduce((total, row) => {
     const quantity = Number(row.quantity)
     const unitPrice = Number(row.unitPrice)
@@ -224,11 +242,38 @@ export default function AddInvoice() {
   }
 
   const onSubmit = async (values) => {
+    const inventoryCheck = await refetchInventory()
+    if (inventoryCheck.isError) {
+      toast.error(
+        inventoryCheck.error?.message || 'Unable to verify inventory status'
+      )
+      return
+    }
+
+    const currentItems = inventoryCheck.data?.items ?? []
+    const selectedItems = values.items.map((row) =>
+      currentItems.find(
+        (item) => String(item.id) === String(row.inventoryItemId)
+      )
+    )
+    if (selectedItems.some((item) => !item)) {
+      toast.error('A selected item is no longer available. Choose an active item.')
+      return
+    }
+    if (selectedItems.some((item) => !item.isActive)) {
+      toast.error('Inactive items cannot be invoiced. Remove or reactivate the item.')
+      return
+    }
+
     const hasOverQty = values.items.some((item) => {
       const quantity = Number(item.quantity)
+      const currentItem = selectedItems.find(
+        (inventoryItem) =>
+          String(inventoryItem.id) === String(item.inventoryItemId)
+      )
       return (
         Number.isFinite(quantity) &&
-        quantity > getAvailableQty(item.inventoryItemId)
+        quantity > Number(currentItem?.quantityOnHand ?? 0)
       )
     })
 
@@ -442,7 +487,7 @@ export default function AddInvoice() {
                       : 0
                   const itemError = errors.items?.[index]
                   const available = getAvailableQty(row.inventoryItemId)
-                  const selectedInventoryItem = inventoryItems.find(
+                  const selectedInventoryItem = allInventoryItems.find(
                     (item) => String(item.id) === String(row.inventoryItemId)
                   )
                   const isOverQty =
@@ -477,6 +522,7 @@ export default function AddInvoice() {
                                   {selectedInventoryItem ? (
                                     <span className="min-w-0 flex-1 truncate">
                                       {selectedInventoryItem.name}
+                                      {!selectedInventoryItem.isActive && ' (Inactive)'}
                                     </span>
                                   ) : (
                                     <span className="min-w-0 flex-1 text-slate-500">
@@ -543,6 +589,16 @@ export default function AddInvoice() {
                         {itemError?.inventoryItemId && (
                           <p className="mt-1 text-xs text-red-500">
                             {itemError.inventoryItemId.message}
+                          </p>
+                        )}
+                        {selectedInventoryItem && !selectedInventoryItem.isActive && (
+                          <p className="mt-1 text-xs text-red-500" role="alert">
+                            This item is inactive. Remove it or reactivate it before invoicing.
+                          </p>
+                        )}
+                        {row.inventoryItemId && !selectedInventoryItem && (
+                          <p className="mt-1 text-xs text-red-500" role="alert">
+                            This item is no longer available. Select another item.
                           </p>
                         )}
                       </div>
@@ -745,7 +801,9 @@ export default function AddInvoice() {
               lookupLoading ||
               customersError ||
               inventoryError ||
-              hasOverQty
+              hasOverQty ||
+              hasInactiveSelected ||
+              hasUnavailableSelected
             }
             className="rounded-lg bg-[#6c5ce7] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#5b4bd6] disabled:cursor-not-allowed disabled:opacity-60"
           >

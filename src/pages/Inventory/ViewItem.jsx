@@ -188,7 +188,9 @@ export default function ViewItem() {
           <button
             type="button"
             onClick={() => navigate(`/inventory/log-stock?itemId=${item.id}`)}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#6c5ce7] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b4bd6]"
+            disabled={!item.isActive}
+            title={!item.isActive ? 'Reactivate this item to record stock.' : undefined}
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#6c5ce7] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b4bd6] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <PackagePlus className="size-4" />
             Log Stock

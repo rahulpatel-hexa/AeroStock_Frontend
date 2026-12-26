@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { useCreateStockMovement, useInventoryItems } from '../../hooks/useInventory'
+import { useCreateStockMovement, useInventoryItem } from '../../hooks/useInventory'
 import { inputClass } from '../../utils/helpers'
 import { ArrowLeft } from 'lucide-react'
 
@@ -24,8 +24,13 @@ export default function LogStock() {
   const [searchParams] = useSearchParams()
   const itemId = searchParams.get('itemId') ?? ''
   const createMovement = useCreateStockMovement()
-  const { data } = useInventoryItems({ page: 1, limit: 100 })
-  const items = data?.items ?? []
+  const {
+    data: selected,
+    isLoading: itemLoading,
+    isError: itemLoadError,
+    error: itemQueryError,
+    refetch: refetchSelected,
+  } = useInventoryItem(itemId)
 
   const [movementType, setMovementType] = useState('RECEIVED')
   const [quantity, setQuantity] = useState('')
@@ -35,13 +40,10 @@ export default function LogStock() {
   const [notes, setNotes] = useState('')
   const [error, setError] = useState('')
 
-  const selected = useMemo(
-    () => items.find((item) => String(item.id) === itemId),
-    [items, itemId]
-  )
-
   const currentStock = Number(selected?.quantityOnHand ?? 0)
   const currentReserved = Number(selected?.quantityReserved ?? 0)
+  const itemInactive = selected && !selected.isActive
+  const itemUnavailable = !selected?.isActive
   const qty = /^\d+$/.test(quantity.trim()) ? Number(quantity) : 0
   const stockAfterAvailable = {
     RECEIVED: currentStock + qty,
@@ -60,10 +62,23 @@ export default function LogStock() {
 
   const onConfirm = async (event) => {
     event.preventDefault()
-    if (!itemId || !selected) {
+    if (!itemId) {
       setError('Inventory item is required')
       return
     }
+
+    const itemCheck = await refetchSelected()
+    if (itemCheck.isError || !itemCheck.data) {
+      setError(itemCheck.error?.message || 'Unable to verify the inventory item')
+      return
+    }
+
+    const currentItem = itemCheck.data
+    if (!currentItem.isActive) {
+      setError('This item is inactive. Reactivate it to record stock.')
+      return
+    }
+
     if (!/^\d+$/.test(quantity.trim()) || Number(quantity) < 1) {
       setError('Enter a whole number greater than 0')
       return
@@ -72,21 +87,25 @@ export default function LogStock() {
       setError('Enter a valid unit price with up to 2 decimal places')
       return
     }
-    if (movementType === 'RELEASED' && selected.trackingType?.toUpperCase() === 'SERIALIZED' && Number(quantity) !== 1) {
+
+    const availableStock = Number(currentItem.quantityOnHand ?? 0)
+    const reservedStock = Number(currentItem.quantityReserved ?? 0)
+
+    if (movementType === 'RELEASED' && currentItem.trackingType?.toUpperCase() === 'SERIALIZED' && Number(quantity) !== 1) {
       setError('Serialized items can only release one item at a time')
       return
     }
-    if (movementType === 'RELEASED' && Number(quantity) > currentReserved) {
+    if (movementType === 'RELEASED' && Number(quantity) > reservedStock) {
       setError('Quantity cannot exceed reserved stock')
       return
     }
-    if (movementType === 'SOLD' && fromReserved && Number(quantity) > currentReserved) {
+    if (movementType === 'SOLD' && fromReserved && Number(quantity) > reservedStock) {
       setError('Quantity cannot exceed reserved stock')
       return
     }
     if (
       (movementType === 'RESERVED' || (movementType === 'SOLD' && !fromReserved)) &&
-      Number(quantity) > currentStock
+      Number(quantity) > availableStock
     ) {
       setError('Quantity cannot exceed available stock')
       return
@@ -97,7 +116,7 @@ export default function LogStock() {
       movementType,
       quantity: Number(quantity),
       unitPrice: unitPrice === '' ? null : Number(unitPrice),
-      currency: selected.currency,
+      currency: currentItem.currency,
       transactionDate,
       notes: emptyToNull(notes),
       ...(movementType === 'SOLD' && fromReserved ? { fromReserved: true } : {}),
@@ -144,6 +163,16 @@ export default function LogStock() {
             {selected.description} · {selected.inventoryCode || selected.id}
           </p>
         )}
+        {itemInactive && (
+          <p className="mt-3 rounded-lg bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800" role="alert">
+            This item is inactive. Reactivate it to record stock.
+          </p>
+        )}
+        {itemLoadError && (
+          <p className="mt-3 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+            {itemQueryError?.message || 'Unable to load this inventory item.'}
+          </p>
+        )}
 
         <div className="mt-5 rounded-xl bg-[#f3f0ff] px-4 py-3">
           <p className="text-xs font-semibold text-slate-500">Current Stock</p>
@@ -169,7 +198,12 @@ export default function LogStock() {
                 setMovementType(type.value)
                 setError('')
               }}
-              disabled={type.value === 'RELEASED' && currentReserved === 0}
+              disabled={
+                itemUnavailable ||
+                itemLoading ||
+                itemLoadError ||
+                (type.value === 'RELEASED' && currentReserved === 0)
+              }
               title={type.value === 'RELEASED' && currentReserved === 0 ? 'No reserved stock to release' : undefined}
               className={`rounded-lg border px-4 py-3 text-sm font-semibold ${movementType === type.value ? type.activeClass : 'border-slate-200 text-slate-700'
                 } disabled:cursor-not-allowed disabled:opacity-50`}
@@ -188,7 +222,7 @@ export default function LogStock() {
                 setFromReserved(event.target.checked)
                 setError('')
               }}
-              disabled={currentReserved === 0}
+              disabled={itemUnavailable || currentReserved === 0}
               className="size-4 rounded border-slate-300 text-[#6c5ce7] focus:ring-[#6c5ce7]"
             />
             <span className={currentReserved === 0 ? 'text-slate-400' : ''}>
@@ -203,6 +237,7 @@ export default function LogStock() {
             <input
               inputMode="numeric"
               value={quantity}
+              disabled={itemUnavailable}
               onChange={(e) => {
                 setQuantity(e.target.value)
                 setError('')
@@ -217,6 +252,7 @@ export default function LogStock() {
               type="text"
               inputMode="decimal"
               value={unitPrice}
+              disabled={itemUnavailable}
               onChange={(e) => {
                 const cleaned = e.target.value.replace(/[^\d.]/g, '')
                 const [whole, ...fraction] = cleaned.split('.')
@@ -237,6 +273,7 @@ export default function LogStock() {
             <input
               type="date"
               value={transactionDate}
+              disabled={itemUnavailable}
               onChange={(e) => setTransactionDate(e.target.value)}
               className={`${inputClass(false)} mt-2`}
             />
@@ -247,6 +284,7 @@ export default function LogStock() {
           Notes (optional)
           <input
             value={notes}
+            disabled={itemUnavailable}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Supplier delivery, sale or reservation"
             className={`${inputClass(false)} mt-2`}
@@ -275,7 +313,12 @@ export default function LogStock() {
           </button>
           <button
             type="submit"
-            disabled={createMovement.isPending}
+            disabled={
+              createMovement.isPending ||
+              itemLoading ||
+              itemLoadError ||
+              !selected?.isActive
+            }
             className="rounded-lg bg-[#6c5ce7] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#5b4bd6] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {createMovement.isPending ? 'Saving...' : 'Confirm Transaction'}

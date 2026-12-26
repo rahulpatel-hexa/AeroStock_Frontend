@@ -13,6 +13,7 @@ export function getInventoryColumns({
   updateStatus,
   isStatusPending,
   statusVariables,
+  canManageInventory,
 }) {
   return [
     {
@@ -59,7 +60,8 @@ export function getInventoryColumns({
         </span>
       ),
     },
-    {
+    ...(canManageInventory
+      ? [{
       header: 'Status',
       size: 80,
       meta: { align: 'right', stopRowClick: true, noTruncate: true },
@@ -83,36 +85,46 @@ export function getInventoryColumns({
           </label>
         )
       },
-    },
+      }]
+      : []),
     {
       header: 'Actions',
       size: 290,
       meta: { align: 'right', stopRowClick: true, noTruncate: true, isActions: true },
-      cell: ({ row }) => (
-        <div className="flex items-center justify-end gap-5">
-          <button
-            type="button"
-            onClick={() => navigate(`/inventory/${row.original.id}/edit`)}
-            className="flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-[#6c5ce7]"
-          >
-            <Pencil size={15} /> Edit
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate(`/inventory/${row.original.id}`)}
-            className="flex items-center gap-1.5 text-sm font-semibold text-[#6c5ce7] hover:text-[#5a4bd1]"
-          >
-            <Eye size={15} /> View
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate(`/inventory/log-stock?itemId=${row.original.id}`)}
-            className="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <PackagePlus size={14} /> Log Stock
-          </button>
-        </div>
-      ),
+      cell: ({ row }) => {
+        const item = row.original
+        const inactive = !item.isActive
+        const inactiveReason = 'Reactivate this item to record stock.'
+
+        return (
+          <div className="flex items-center justify-end gap-5">
+            <button
+              type="button"
+              onClick={() => navigate(`/inventory/${item.id}/edit`)}
+              className="flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-[#6c5ce7]"
+            >
+              <Pencil size={15} /> Edit
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate(`/inventory/${item.id}`)}
+              className="flex items-center gap-1.5 text-sm font-semibold text-[#6c5ce7] hover:text-[#5a4bd1]"
+            >
+              <Eye size={15} /> View
+            </button>
+            <span title={inactive ? inactiveReason : undefined}>
+              <button
+                type="button"
+                onClick={() => navigate(`/inventory/log-stock?itemId=${item.id}`)}
+                disabled={inactive}
+                className="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <PackagePlus size={14} /> Log Stock
+              </button>
+            </span>
+          </div>
+        )
+      },
     },
   ]
 }
