@@ -69,7 +69,7 @@ export default function UserMenu() {
             <MenuButton className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-white/10 data-[open]:bg-white/10 focus:outline-none">
                 <UserAvatar
                     profileImageUrl={profileImageUrl}
-                    logoUrl={logoUrl}
+                    logoUrl={isCompany ? logoUrl : null}
                     userName={user.name}
                     companyName={companyName}
                     initials={initials}
@@ -94,7 +94,7 @@ export default function UserMenu() {
                 <div className="flex items-center gap-3 border-b border-slate-200 px-3 py-3">
                     <UserAvatar
                         profileImageUrl={profileImageUrl}
-                        logoUrl={logoUrl}
+                        logoUrl={isCompany ? logoUrl : null}
                         userName={user.name}
                         companyName={companyName}
                         initials={initials}
