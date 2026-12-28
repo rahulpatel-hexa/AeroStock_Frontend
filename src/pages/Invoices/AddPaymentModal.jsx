@@ -35,7 +35,7 @@ const isValidDate = (value) => {
   )
 }
 
-const paymentSchema = (balance, today) =>
+const paymentSchema = (balanceInPaise, today) =>
   z.object({
     amount: z
       .string()
@@ -48,8 +48,8 @@ const paymentSchema = (balance, today) =>
         'Amount can have at most 2 decimal places'
       )
       .refine(
-        (value) => Number(value) <= balance,
-        `Amount cannot exceed the balance of ${formatAmount(balance)}`
+        (value) => Math.round(Number(value) * 100) <= balanceInPaise,
+        `Amount cannot exceed the balance of ${formatAmount(balanceInPaise / 100)}`
       ),
     method: z
       .string()
@@ -71,9 +71,16 @@ export default function AddPaymentModal({ invoice, onClose }) {
   const addPayment = useAddInvoicePayment()
   const grandTotal = Number(invoice.grandTotal) || 0
   const paidAmount = Number(invoice.paidAmount) || 0
-  const balance = Math.max(0, grandTotal - paidAmount)
+  const balanceInPaise = Math.max(
+    0,
+    Math.round(grandTotal * 100) - Math.round(paidAmount * 100)
+  )
+  const balance = balanceInPaise / 100
   const today = todayDate()
-  const schema = useMemo(() => paymentSchema(balance, today), [balance, today])
+  const schema = useMemo(
+    () => paymentSchema(balanceInPaise, today),
+    [balanceInPaise, today]
+  )
   const {
     register,
     handleSubmit,
