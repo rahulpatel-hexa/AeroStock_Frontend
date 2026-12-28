@@ -5,9 +5,12 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Search } from 'lucide-react'
 import { useCustomersPage, useUpdateCustomerStatus } from '../../hooks/useCustomers'
+import { useAuthStore } from '../../store/authStore'
 
 export default function Customers() {
   const navigate = useNavigate()
+  const user = useAuthStore((s) => s.user)
+  const canManageStatus = user?.role === 'COMPANY'
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
@@ -65,11 +68,20 @@ export default function Customers() {
         currentPage,
         pageSize,
         navigate,
+        canManageStatus,
         updateStatus,
         isStatusPending,
         statusVariables,
       }),
-    [currentPage, pageSize, navigate, updateStatus, isStatusPending, statusVariables]
+    [
+      currentPage,
+      pageSize,
+      navigate,
+      canManageStatus,
+      updateStatus,
+      isStatusPending,
+      statusVariables,
+    ]
   )
 
   return (

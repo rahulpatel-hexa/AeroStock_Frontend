@@ -11,8 +11,11 @@ import {
 } from '../../hooks/useManufacturers'
 import ManufacturerFormModal from './ManufacturerFormModal'
 import { getManufacturerColumns } from './manufacturerColumns'
+import { useAuthStore } from '../../store/authStore'
 
 export default function Manufacturers() {
+  const user = useAuthStore((s) => s.user)
+  const canManageStatus = user?.role === 'COMPANY'
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
@@ -81,10 +84,11 @@ export default function Manufacturers() {
         updateStatus,
         isStatusPending,
         statusVariables,
+        canManageStatus,
         onDeactivate: setDeactivationItem,
         onEdit: (manufacturer) => setFormModal({ mode: 'edit', item: manufacturer }),
       }),
-    [updateStatus, isStatusPending, statusVariables]
+    [updateStatus, isStatusPending, statusVariables, canManageStatus]
   )
 
   return (
