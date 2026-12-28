@@ -12,6 +12,16 @@ export const getInventoryItems = async (params = {}) => {
   }
 }
 
+// export const getInventoryItemLookup = async (params = {}) => {
+//   const { data } = await api.get(API.INVENTORY_ITEMS.LOOKUP, {
+//     params: { page: 1, limit: 20, ...params },
+//   })
+//   return {
+//     items: data.data.items ?? [],
+//     pagination: data.data.pagination ?? {},
+//   }
+// }
+
 // Detail API: data.data.item
 export const getInventoryItem = async (id) => {
   const { data } = await api.get(API.INVENTORY_ITEMS.DETAIL(id))
@@ -129,6 +139,11 @@ export const getStockMovements = async (params = {}) => {
     items: data.data.items ?? [],
     pagination: data.data.pagination ?? {},
   }
+}
+
+export const getStockMovement = async (id) => {
+  const { data } = await api.get(API.STOCK_MOVEMENTS.DETAIL(id))
+  return data.data
 }
 
 export const exportStockHistory = async (params = {}) => {

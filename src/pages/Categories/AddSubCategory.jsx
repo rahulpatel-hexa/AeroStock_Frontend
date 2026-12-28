@@ -65,7 +65,7 @@ export default function AddSubCategory() {
         <div className="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
           <FormField label="Name" required error={errors.name}>
             <input
-              placeholder="Avionics"
+              placeholder="Enter subcategory name"
               className={inputClass(errors.name)}
               {...register('name')}
             />
@@ -83,7 +83,7 @@ export default function AddSubCategory() {
           <FormField label="Description" error={errors.description} className="md:col-span-2">
             <textarea
               rows={3}
-              placeholder="Avionics parts"
+              placeholder="Enter subcategory description"
               className={inputClass(errors.description)}
               {...register('description')}
             />

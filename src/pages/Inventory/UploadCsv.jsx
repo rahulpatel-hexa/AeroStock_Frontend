@@ -20,7 +20,7 @@ const OPTIONAL_COLUMNS = [
   'subcategory',
   'manufacturer',
   'serialNumber',
-  'location',
+  // 'location',
   'purchasePrice',
   'askingPrice',
   'purchaseDate',
@@ -29,25 +29,43 @@ const OPTIONAL_COLUMNS = [
 
 const ALL_COLUMNS = [...REQUIRED_COLUMNS, ...OPTIONAL_COLUMNS]
 
-const SAMPLE_ROW = {
-  trackingType: 'bulk',
-  name: 'Hydraulic Pump Assembly',
-  category: 'Hydraulics',
-  partNumber: 'HP-4500-A',
-  conditionValue: 'Serviceable',
-  quantity: '5',
-  currency: 'USD',
-  subcategory: 'Pumps',
-  manufacturer: 'Honeywell',
-  serialNumber: '',
-  location: 'Bay A-12',
-  purchasePrice: '320.00',
-  askingPrice: '450.00',
-  purchaseDate: '2024-06-15',
-  notes: 'Inspected and ready for install',
-}
+const SAMPLE_ROWS = [
+  {
+    trackingType: 'bulk',
+    name: 'Hydraulic Pump Assembly',
+    category: 'Hydraulics',
+    partNumber: 'HP-4500-A',
+    conditionValue: 'Serviceable',
+    quantity: '5',
+    currency: 'INR',
+    subcategory: 'Pumps',
+    manufacturer: 'Honeywell',
+    serialNumber: '',
+    // location: 'Bay A-12',
+    purchasePrice: '320.00',
+    askingPrice: '450.00',
+    purchaseDate: '2024-06-15',
+    notes: 'Inspected and ready for install',
+  },
+  {
+    trackingType: 'serialized',
+    name: 'Hydraulic Actuator',
+    category: 'Hydraulics',
+    partNumber: 'HA-5500',
+    conditionValue: 'Serviceable',
+    quantity: '1',
+    currency: 'INR',
+    subcategory: 'Actuators',
+    manufacturer: 'Parker',
+    serialNumber: 'HA5500-SN001',
+    purchasePrice: '1250.00',
+    askingPrice: '1650.00',
+    purchaseDate: '2024-08-12',
+    notes: 'Recently inspected',
+  },
+]
 
-const CURRENCIES = ['USD', 'EUR', 'GBP', 'INR', 'CAD', 'AUD']
+const CURRENCIES = ['INR', 'USD', 'EUR', 'GBP', 'CAD', 'AUD']
 const MAX_ERRORS_SHOWN = 20
 
 const isBlank = (v) => String(v ?? '').trim() === ''
@@ -63,6 +81,43 @@ const isCsvFile = (file) => {
   return name.endsWith('.csv') || file.type === 'text/csv' || file.type === 'application/vnd.ms-excel'
 }
 
+const getImportFailureGuidance = (errors) => {
+  const message = errors.join(' ')
+
+  if (message.includes('serialNumber is only allowed for SERIALIZED items')) {
+    return {
+      description: 'A serial number was provided for a bulk item.',
+      solution: 'Remove the serial number or change trackingType to "serialized".',
+    }
+  }
+
+  if (message.includes('An inventory item with this serial number already exists')) {
+    return {
+      description: 'This serial number already exists in inventory.',
+      solution: 'Use a unique serial number.',
+    }
+  }
+
+  if (message.includes('serialNumber is required for SERIALIZED items')) {
+    return {
+      description: 'A serialized item is missing its serial number.',
+      solution: 'Provide a serial number for this item.',
+    }
+  }
+
+  if (message.includes('SERIALIZED item quantity must be exactly 1')) {
+    return {
+      description: 'A serialized item must have a quantity of exactly 1.',
+      solution: 'Set the quantity to 1.',
+    }
+  }
+
+  return {
+    description: errors.join(', ') || 'The row could not be imported.',
+    solution: 'Correct the reported issue and upload the CSV again.',
+  }
+}
+
 const validateRows = (rows) => {
   const errors = []
 
@@ -75,12 +130,10 @@ const validateRows = (rows) => {
     const label = `Row ${index + 2}` // +1 header, +1 for 1-based
     const add = (msg) => errors.push(`${label}: ${msg}`)
 
-    // 1. Tracking type (only bulk allowed for now)
+    // 1. Tracking type
     const trackingType = String(row.trackingType ?? '').trim().toLowerCase()
-    if (trackingType === 'serialized') {
-      add('Serialized items are not supported yet. Use "bulk".')
-    } else if (trackingType !== 'bulk') {
-      add('trackingType must be "bulk".')
+    if (trackingType !== 'bulk' && trackingType !== 'serialized') {
+      add('trackingType must be "bulk" or "serialized".')
     }
 
     // 2. Required text fields
@@ -89,16 +142,28 @@ const validateRows = (rows) => {
       if (isBlank(row[field])) add(`${field} is required.`)
     })
 
-    // 3. Quantity: whole number >= 1
+    // 3. Serialized items require one serial number and quantity exactly one.
+    const serialNumber = String(row.serialNumber ?? '').trim()
+    if (trackingType === 'serialized') {
+      if (!serialNumber) {
+        add('serialNumber is required for serialized items.')
+      } else if (serialNumber.length > 150) {
+        add('serialNumber must be 150 characters or fewer.')
+      }
+    }
+
+    // 4. Quantity: whole number >= 1; serialized items must have exactly one.
     const qtyText = String(row.quantity ?? '').trim()
     const qty = Number(qtyText)
     if (qtyText === '') {
       add('quantity is required.')
+    } else if (trackingType === 'serialized' && qty !== 1) {
+      add('Serialized item quantity must be exactly 1.')
     } else if (!Number.isInteger(qty) || qty < 1) {
       add('quantity must be a whole number of 1 or more.')
     }
 
-    // 4. Currency
+    // 5. Currency
     const currency = String(row.currency ?? '').trim().toUpperCase()
     if (currency === '') {
       add('currency is required.')
@@ -106,7 +171,7 @@ const validateRows = (rows) => {
       add(`currency "${row.currency}" is not supported.`)
     }
 
-    // 5. Optional prices: number >= 0
+    // 6. Optional prices: number >= 0
     ;['purchasePrice', 'askingPrice'].forEach((field) => {
       const text = String(row[field] ?? '').trim()
       if (text === '') return
@@ -114,7 +179,7 @@ const validateRows = (rows) => {
       if (Number.isNaN(num) || num < 0) add(`${field} must be a number of 0 or more.`)
     })
 
-    // 6. Optional date: YYYY-MM-DD
+    // 7. Optional date: YYYY-MM-DD
     const date = String(row.purchaseDate ?? '').trim()
     if (date !== '' && !isValidDate(date)) {
       add('purchaseDate must be a valid date in YYYY-MM-DD format.')
@@ -154,11 +219,13 @@ const validateRows = (rows) => {
 
 const downloadTemplate = () => {
   const header = ALL_COLUMNS.join(',')
-  const row = ALL_COLUMNS.map((col) => {
-    const value = SAMPLE_ROW[col] ?? ''
-    return value.includes(',') || value.includes('"') ? `"${value.replace(/"/g, '""')}"` : value
-  }).join(',')
-  const blob = new Blob([`${header}\n${row}\n`], { type: 'text/csv;charset=utf-8;' })
+  const rows = SAMPLE_ROWS.map((sampleRow) =>
+    ALL_COLUMNS.map((col) => {
+      const value = String(sampleRow[col] ?? '')
+      return value.includes(',') || value.includes('"') ? `"${value.replace(/"/g, '""')}"` : value
+    }).join(',')
+  )
+  const blob = new Blob([`${header}\n${rows.join('\n')}\n`], { type: 'text/csv;charset=utf-8;' })
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
@@ -178,11 +245,13 @@ export default function UploadCsv() {
   const [rowErrors, setRowErrors] = useState([])
   const [success, setSuccess] = useState('')
   const [parsedRows, setParsedRows] = useState(null)
+  const [importReport, setImportReport] = useState(null)
 
   const handleFile = useCallback((file) => {
     setError('')
     setRowErrors([])
     setSuccess('')
+    setImportReport(null)
     setParsedRows(null)
     setSelectedFile(null)
     setFileName('')
@@ -249,8 +318,12 @@ export default function UploadCsv() {
   const onImport = async () => {
     if (!selectedFile || importMutation.isPending) return
     try {
-      await importMutation.mutateAsync(selectedFile)
-      navigate('/inventory')
+      const result = await importMutation.mutateAsync(selectedFile)
+      if (Number(result?.failureCount ?? 0) > 0) {
+        setImportReport(result)
+      } else {
+        navigate('/inventory')
+      }
     } catch {
       // Error toast handled by useImportInventoryItems
     }
@@ -374,6 +447,54 @@ export default function UploadCsv() {
           <p className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
             {success}
           </p>
+        )}
+
+        {importReport && (
+          <section className="mt-6 rounded-xl border border-slate-800 bg-[#08090b] p-5 text-white">
+            <h2 className="text-base font-bold">Import Report</h2>
+            <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="rounded-lg bg-emerald-950/60 p-3 text-emerald-400">
+                <p className="text-2xl font-semibold">{importReport.successCount ?? 0}</p>
+                <p className="mt-2 text-xs">Imported</p>
+              </div>
+              <div className="rounded-lg bg-red-950/60 p-3 text-red-400">
+                <p className="text-2xl font-semibold">{importReport.failureCount ?? 0}</p>
+                <p className="mt-2 text-xs">Failed</p>
+              </div>
+            </div>
+
+            {importReport.failed?.length > 0 && (
+              <div className="mt-5 border-t border-slate-800 pt-5">
+                <h3 className="text-sm font-bold">Failed rows</h3>
+                <ul className="mt-3 divide-y divide-slate-800">
+                  {importReport.failed.map((failure, index) => {
+                    const errors = Array.isArray(failure.errors) ? failure.errors : []
+                    const guidance = getImportFailureGuidance(errors)
+
+                    return (
+                      <li key={`${failure.row}-${index}`} className="py-4 first:pt-0 last:pb-0">
+                        <p className="text-sm font-semibold text-red-400">Row {failure.row}</p>
+                        <p className="mt-1 text-sm text-white">{guidance.description}</p>
+                        <p className="mt-2 text-xs text-slate-300">
+                          <span className="font-semibold">Solution:</span> {guidance.solution}
+                        </p>
+                        {errors.length > 0 && (
+                          <details className="mt-2 text-xs text-slate-400">
+                            <summary className="cursor-pointer">Technical details</summary>
+                            <ul className="mt-1 list-disc pl-5">
+                              {errors.map((message, errorIndex) => (
+                                <li key={errorIndex}>{message}</li>
+                              ))}
+                            </ul>
+                          </details>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            )}
+          </section>
         )}
 
         {selectedFile && parsedRows != null && (

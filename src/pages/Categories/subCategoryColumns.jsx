@@ -5,6 +5,7 @@ export function getSubCategoryColumns({
   currentPage,
   pageSize,
   navigate,
+  canManageStatus,
   updateStatus,
   isStatusPending,
   statusVariables,
@@ -26,31 +27,38 @@ export function getSubCategoryColumns({
         <span className="font-semibold text-slate-800">{getValue()}</span>
       ),
     },
-    {
-      header: 'Status',
-      size: 80,
-      meta: { align: 'right', stopRowClick: true, noTruncate: true },
-      cell: ({ row }) => {
-        const sub = row.original
-        const updating = isStatusPending && statusVariables?.id === sub.id
-        return (
-          <label
-            className={`inline-flex items-center ${
-              updating ? 'cursor-wait opacity-60' : 'cursor-pointer'
-            }`}
-          >
-            <input
-              type="checkbox"
-              className="peer sr-only"
-              checked={!!sub.isActive}
-              disabled={updating}
-              onChange={(e) => updateStatus({ id: sub.id, isActive: e.target.checked })}
-            />
-            <span className="relative h-6 w-11 rounded-full bg-slate-300 transition peer-checked:bg-emerald-500 after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition peer-checked:after:translate-x-5" />
-          </label>
-        )
-      },
-    },
+    ...(canManageStatus
+      ? [
+          {
+            header: 'Status',
+            size: 80,
+            meta: { align: 'right', stopRowClick: true, noTruncate: true },
+            cell: ({ row }) => {
+              const sub = row.original
+              const updating = isStatusPending && statusVariables?.id === sub.id
+              return (
+                <label
+                  className={`inline-flex items-center ${
+                    updating ? 'cursor-wait opacity-60' : 'cursor-pointer'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    className="peer sr-only"
+                    checked={!!sub.isActive}
+                    disabled={updating}
+                    onChange={(event) =>
+                      updateStatus({ id: sub.id, isActive: event.target.checked })
+                    }
+                    aria-label={`${sub.name} active status`}
+                  />
+                  <span className="relative h-6 w-11 rounded-full bg-slate-300 transition peer-checked:bg-emerald-500 after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition peer-checked:after:translate-x-5" />
+                </label>
+              )
+            },
+          },
+        ]
+      : []),
     {
       header: 'Actions',
       size: 100,

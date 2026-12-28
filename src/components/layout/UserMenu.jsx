@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react'
 import { ChevronsUpDown, LogOut, Settings } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -13,6 +14,37 @@ function getInitials(name = '') {
         .join('')
 }
 
+function UserAvatar({ profileImageUrl, logoUrl, userName, companyName, initials }) {
+    const [failedImageUrl, setFailedImageUrl] = useState(null)
+
+    useEffect(() => {
+        setFailedImageUrl(null)
+    }, [profileImageUrl, logoUrl])
+
+    const imageUrl =
+        (profileImageUrl && profileImageUrl !== failedImageUrl && profileImageUrl) ||
+        (logoUrl && logoUrl !== failedImageUrl && logoUrl)
+    const imageAlt =
+        imageUrl === profileImageUrl
+            ? `${userName} profile image`
+            : `${companyName || userName} logo`
+
+    return (
+        <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-200 text-sm font-bold text-slate-800">
+            {imageUrl ? (
+                <img
+                    src={imageUrl}
+                    alt={imageAlt}
+                    className="size-full object-cover"
+                    onError={() => setFailedImageUrl(imageUrl)}
+                />
+            ) : (
+                initials
+            )}
+        </div>
+    )
+}
+
 export default function UserMenu() {
     const user = useAuthStore((s) => s.user)
     const logout = useAuthStore((s) => s.logout)
@@ -20,7 +52,11 @@ export default function UserMenu() {
 
     if (!user) return null
 
-    const initials = getInitials(user.name) || '?'
+    const companyName = user.company?.companyName || user.company?.name
+    const logoUrl = user.company?.logoUrl
+    const isCompany = user.role === 'COMPANY'
+    const profileImageUrl = isCompany ? null : user.profileImageUrl
+    const initials = getInitials(isCompany ? companyName || user.name : user.name) || '?'
 
     const handleLogout = () => {
         logout()
@@ -30,31 +66,44 @@ export default function UserMenu() {
 
     return (
         <Menu>
-            {/* Sidebar ke neeche wala button */}
             <MenuButton className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-white/10 data-[open]:bg-white/10 focus:outline-none">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-200 text-sm font-bold text-slate-800">
-                    {initials}
-                </div>
+                <UserAvatar
+                    profileImageUrl={profileImageUrl}
+                    logoUrl={isCompany ? logoUrl : null}
+                    userName={user.name}
+                    companyName={companyName}
+                    initials={initials}
+                />
                 <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">{user.name}</p>
-                    <p className="truncate text-xs text-slate-400">{user.role}</p>
+                    {companyName && (
+                        <p className="truncate text-xs text-slate-200">{companyName}</p>
+                    )}
+                    <p className="truncate text-[10px] uppercase tracking-wide text-slate-400">
+                        {user.role}
+                    </p>
                 </div>
                 <ChevronsUpDown size={16} className="shrink-0 text-slate-400" />
             </MenuButton>
 
-            {/* Popup: button ke upar khulega */}
             <MenuItems
                 transition
                 anchor={{ to: 'top start', gap: 8 }}
                 className="z-50 w-(--button-width) min-w-56 rounded-lg bg-white text-slate-800 shadow-lg ring-1 ring-black/10 transition duration-100 ease-out focus:outline-none data-[closed]:scale-95 data-[closed]:opacity-0"
             >
-                {/* Profile info (sirf dikhane ke liye, click nahi hota) */}
                 <div className="flex items-center gap-3 border-b border-slate-200 px-3 py-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-200 text-sm font-bold">
-                        {initials}
-                    </div>
+                    <UserAvatar
+                        profileImageUrl={profileImageUrl}
+                        logoUrl={isCompany ? logoUrl : null}
+                        userName={user.name}
+                        companyName={companyName}
+                        initials={initials}
+                    />
                     <div className="min-w-0">
                         <p className="truncate text-sm font-semibold">{user.name}</p>
+                        {companyName && (
+                            <p className="truncate text-xs text-slate-500">{companyName}</p>
+                        )}
                         <p className="truncate text-xs text-slate-500">{user.email}</p>
                     </div>
                 </div>

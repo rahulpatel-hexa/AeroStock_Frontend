@@ -15,6 +15,7 @@ import ConfirmDialog from '../../components/common/ConfirmDialog'
 import DataTable from '../../components/common/DataTable'
 import Pagination from '../../components/common/Pagination'
 import { getCategoryColumns } from './categoryColumns'
+import { useAuthStore } from '../../store/authStore'
 
 const resolveSubcategoryCount = (cat, query) => {
   const fromItem =
@@ -26,6 +27,8 @@ const resolveSubcategoryCount = (cat, query) => {
 
 export default function Categories() {
   const navigate = useNavigate()
+  const user = useAuthStore((s) => s.user)
+  const canManageStatus = user?.role === 'COMPANY'
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
@@ -115,11 +118,20 @@ export default function Categories() {
         currentPage,
         pageSize,
         navigate,
+        canManageStatus,
         updateStatus,
         isStatusPending,
         statusVariables,
       }),
-    [currentPage, pageSize, navigate, updateStatus, isStatusPending, statusVariables]
+    [
+      currentPage,
+      pageSize,
+      navigate,
+      canManageStatus,
+      updateStatus,
+      isStatusPending,
+      statusVariables,
+    ]
   )
 
   return (

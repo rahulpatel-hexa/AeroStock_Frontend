@@ -11,10 +11,13 @@ import ConfirmDialog from '../../components/common/ConfirmDialog'
 import DataTable from '../../components/common/DataTable'
 import Pagination from '../../components/common/Pagination'
 import { getSubCategoryColumns } from './subCategoryColumns'
+import { useAuthStore } from '../../store/authStore'
 
 export default function SubCategories() {
   const { categoryId } = useParams()
   const navigate = useNavigate()
+  const user = useAuthStore((s) => s.user)
+  const canManageStatus = user?.role === 'COMPANY'
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
@@ -83,11 +86,21 @@ export default function SubCategories() {
         currentPage,
         pageSize,
         navigate,
+        canManageStatus,
         updateStatus,
         isStatusPending,
         statusVariables,
       }),
-    [categoryId, currentPage, pageSize, navigate, updateStatus, isStatusPending, statusVariables]
+    [
+      categoryId,
+      currentPage,
+      pageSize,
+      navigate,
+      canManageStatus,
+      updateStatus,
+      isStatusPending,
+      statusVariables,
+    ]
   )
 
   return (

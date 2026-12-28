@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  // useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import {
   createInventoryItem,
@@ -7,8 +12,10 @@ import {
   updateInventoryItemStatus,
   createStockMovement,
   getStockMovements,
+  getStockMovement,
   getItemStockMovements,
   getInventoryItems,
+  // getInventoryItemLookup,
   getInventoryItem,
 } from '../services/inventoryService'
 
@@ -18,10 +25,34 @@ export const useInventoryItems = (params = {}) =>
     queryFn: () => getInventoryItems(params),
   })
 
+// export const useInventoryItemLookup = (search, enabled = true) =>
+//   useInfiniteQuery({
+//     queryKey: ['inventory', 'lookup', search],
+//     queryFn: ({ pageParam }) =>
+//       getInventoryItemLookup({
+//         page: pageParam,
+//         limit: 5,
+//         ...(search ? { search } : {}),
+//       }),
+//     initialPageParam: 1,
+//     getNextPageParam: (lastPage) =>
+//       lastPage.pagination.hasMore
+//         ? lastPage.pagination.page + 1
+//         : undefined,
+//     enabled,
+//   })
+
 export const useStockMovements = (params = {}) =>
   useQuery({
     queryKey: ['stock-movements', params],
     queryFn: () => getStockMovements(params),
+  })
+
+export const useStockMovement = (id) =>
+  useQuery({
+    queryKey: ['stock-movements', id],
+    queryFn: () => getStockMovement(id),
+    enabled: !!id,
   })
 
 export const useItemStockMovements = (id, params = {}) =>
@@ -58,11 +89,13 @@ export const useImportInventoryItems = () => {
 
   return useMutation({
     mutationFn: importInventoryItems,
-    onSuccess: () => {
+    onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ['inventory'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard', 'stats'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard', 'recent-activity'] })
-      toast.success('Inventory imported successfully')
+      if (Number(result?.failureCount ?? 0) === 0) {
+        toast.success('Inventory imported successfully')
+      }
     },
     onError: (error) => toast.error(error.message),
   })
