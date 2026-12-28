@@ -583,7 +583,7 @@ function CompanyDashboard() {
 
   return (
     <div className="space-y-7">
-      <SalesDashboard />
+      {/* <SalesDashboard /> */}
       <div className="mb-6 flex items-start justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold text-slate-800">Inventory at a glance</h2>
@@ -686,7 +686,7 @@ function CompanyDashboard() {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+      {/* <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="border-b border-slate-100 px-5 py-4">
           <h2 className="text-base font-bold text-slate-800">Inventory Overview</h2>
           <p className="mt-0.5 text-sm text-slate-500">Inventory status</p>
@@ -709,7 +709,7 @@ function CompanyDashboard() {
             </div>
           ))}
         </div>
-      </div>
+      </div> */}
     </div>
   )
 }

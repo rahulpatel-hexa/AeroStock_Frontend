@@ -77,13 +77,14 @@ export default function ViewMovement() {
 
   return (
     <div className="space-y-5">
-      <Link
-        to="/stock-history"
+      <button
+        type="button"
+        onClick={() => navigate(-1)}
         className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#6c5ce7] hover:text-[#5b4bd6]"
       >
         <ArrowLeft className="size-4" />
         Back to Stock History
-      </Link>
+      </button>
 
       <header>
         <h1 className="text-2xl font-bold tracking-tight text-slate-800">
