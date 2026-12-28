@@ -66,6 +66,7 @@ const API = {
   },
   INVENTORY_ITEMS: {
     LIST: '/inventory-items',
+    // LOOKUP: '/inventory-items/lookup',
     DETAIL: (id) => `/inventory-items/${id}`,
     CREATE: '/inventory-items',
     IMPORT: '/inventory-items/import',

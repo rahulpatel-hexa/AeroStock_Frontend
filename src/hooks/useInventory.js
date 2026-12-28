@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  // useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import {
   createInventoryItem,
@@ -10,6 +15,7 @@ import {
   getStockMovement,
   getItemStockMovements,
   getInventoryItems,
+  // getInventoryItemLookup,
   getInventoryItem,
 } from '../services/inventoryService'
 
@@ -18,6 +24,23 @@ export const useInventoryItems = (params = {}) =>
     queryKey: ['inventory', params],
     queryFn: () => getInventoryItems(params),
   })
+
+// export const useInventoryItemLookup = (search, enabled = true) =>
+//   useInfiniteQuery({
+//     queryKey: ['inventory', 'lookup', search],
+//     queryFn: ({ pageParam }) =>
+//       getInventoryItemLookup({
+//         page: pageParam,
+//         limit: 5,
+//         ...(search ? { search } : {}),
+//       }),
+//     initialPageParam: 1,
+//     getNextPageParam: (lastPage) =>
+//       lastPage.pagination.hasMore
+//         ? lastPage.pagination.page + 1
+//         : undefined,
+//     enabled,
+//   })
 
 export const useStockMovements = (params = {}) =>
   useQuery({

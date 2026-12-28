@@ -12,6 +12,16 @@ export const getInventoryItems = async (params = {}) => {
   }
 }
 
+// export const getInventoryItemLookup = async (params = {}) => {
+//   const { data } = await api.get(API.INVENTORY_ITEMS.LOOKUP, {
+//     params: { page: 1, limit: 20, ...params },
+//   })
+//   return {
+//     items: data.data.items ?? [],
+//     pagination: data.data.pagination ?? {},
+//   }
+// }
+
 // Detail API: data.data.item
 export const getInventoryItem = async (id) => {
   const { data } = await api.get(API.INVENTORY_ITEMS.DETAIL(id))
