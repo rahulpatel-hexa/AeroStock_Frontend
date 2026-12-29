@@ -7,6 +7,10 @@ const API = {
   DASHBOARD: {
     STATS: '/dashboard/stats',
     RECENT_ACTIVITY: '/dashboard/recent-activity',
+    LOW_STOCK: '/dashboard/low-stock',
+  },
+  SETTINGS: {
+    STOCK_ALERT: '/settings/stock-alert',
   },
   USERS: {
     LIST: '/users',
