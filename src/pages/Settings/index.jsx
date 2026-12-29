@@ -17,9 +17,7 @@ export default function Settings() {
     () => TABS.filter((tab) => tab.roles.includes(user?.role)),
     [user?.role],
   )
-  const [activeTab, setActiveTab] = useState(
-    () => (user?.role === 'ADMIN' ? 'profile' : 'stock-alert'),
-  )
+  const [activeTab, setActiveTab] = useState('profile')
   const effectiveActiveTab = visibleTabs.some((tab) => tab.id === activeTab)
     ? activeTab
     : visibleTabs[0]?.id
