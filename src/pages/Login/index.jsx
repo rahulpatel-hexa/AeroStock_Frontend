@@ -102,7 +102,7 @@ export default function Login() {
                                 className={inputClass(errors.password)}
                                 {...register('password', {
                                     required: 'Password is required',
-                                    minLength: { value: 6, message: 'Minimum 6 characters' },
+                                    // minLength: { value: 6, message: 'Minimum 6 characters' },
                                 })}
                             />
                             <button

@@ -12,6 +12,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import {
+  useDashboardLowStock,
   useDashboardRecentActivity,
   useDashboardStats,
 } from '../../hooks/useDashboard'
@@ -527,6 +528,11 @@ function CompanyDashboard() {
     isError: activityError,
     error: activityErrorDetails,
   } = useDashboardRecentActivity(5)
+  const {
+    data: lowStockItems = [],
+    isLoading: lowStockLoading,
+    isError: lowStockError,
+  } = useDashboardLowStock()
   const availableQuantity = Number(dashboardStats?.availableQuantity ?? 0)
   const reservedQuantity = Number(dashboardStats?.reservedQuantity ?? 0)
   const soldQuantity = Number(dashboardStats?.soldQuantity ?? 0)
@@ -685,6 +691,56 @@ function CompanyDashboard() {
           </div>
         </div>
       </div>
+
+      <section className="mb-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="border-b border-slate-100 px-5 py-4">
+          <div className="flex items-center gap-2">
+            <CircleAlert className="size-4 text-amber-500" aria-hidden="true" />
+            <h2 className="text-base font-bold text-slate-800">Low Stock Alerts</h2>
+          </div>
+          <p className="mt-1 text-xs text-slate-500">Items below the configured stock threshold</p>
+        </div>
+
+        {lowStockLoading ? (
+          <p className="px-5 py-8 text-center text-sm text-slate-500">Loading stock alerts…</p>
+        ) : lowStockError ? (
+          <p role="alert" className="px-5 py-8 text-center text-sm text-rose-600">
+            Unable to load low stock alerts.
+          </p>
+        ) : lowStockItems.length === 0 ? (
+          <p className="px-5 py-8 text-center text-sm text-slate-500">No low stock items</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th className="px-5 py-3">Item</th>
+                  <th className="px-5 py-3">Available Stock</th>
+                  <th className="px-5 py-3">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {lowStockItems.map((item) => (
+                  <tr key={item.id}>
+                    <td className="px-5 py-3.5 font-medium text-slate-700">{item.name}</td>
+                    <td className="px-5 py-3.5 font-semibold text-slate-700">{item.available}</td>
+                    <td className="px-5 py-3.5">
+                      <span
+                        className={`rounded-full px-2.5 py-1 text-xs font-semibold ${item.available === 0
+                            ? 'bg-rose-50 text-rose-700'
+                            : 'bg-amber-50 text-amber-700'
+                          }`}
+                      >
+                        {item.available === 0 ? 'Out of Stock' : 'Low Stock'}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       {/* <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="border-b border-slate-100 px-5 py-4">
