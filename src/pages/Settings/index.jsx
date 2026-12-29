@@ -1,17 +1,28 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Bell, LockKeyhole, Settings as SettingsIcon, UserRound } from 'lucide-react'
 import ProfileTab from './ProfileTab'
 import PasswordTab from './PasswordTab'
 import StockAlertTab from './StockAlertTab'
+import { useAuthStore } from '../../store/authStore'
 
 const TABS = [
-  { id: 'profile', label: 'Profile', icon: UserRound },
-  { id: 'password', label: 'Password', icon: LockKeyhole },
-  { id: 'stock-alert', label: 'Stock Alert', icon: Bell },
+  { id: 'profile', label: 'Profile', icon: UserRound, roles: ['ADMIN', 'COMPANY', 'STAFF'] },
+  { id: 'password', label: 'Password', icon: LockKeyhole, roles: ['ADMIN', 'COMPANY', 'STAFF'] },
+  { id: 'stock-alert', label: 'Stock Alert', icon: Bell, roles: ['COMPANY', 'STAFF'] },
 ]
 
 export default function Settings() {
-  const [activeTab, setActiveTab] = useState('stock-alert')
+  const user = useAuthStore((state) => state.user)
+  const visibleTabs = useMemo(
+    () => TABS.filter((tab) => tab.roles.includes(user?.role)),
+    [user?.role],
+  )
+  const [activeTab, setActiveTab] = useState(
+    () => (user?.role === 'ADMIN' ? 'profile' : 'stock-alert'),
+  )
+  const effectiveActiveTab = visibleTabs.some((tab) => tab.id === activeTab)
+    ? activeTab
+    : visibleTabs[0]?.id
 
   return (
     <div className="-m-8 min-h-full bg-[#f8faff]">
@@ -30,18 +41,18 @@ export default function Settings() {
       <div className="flex min-h-[calc(100%-6rem)]">
         <nav className="w-56 shrink-0 border-r border-slate-200 bg-white px-4 py-6">
           <div className="space-y-1">
-            {TABS.map(({ id, label, icon: Icon }) => (
+            {visibleTabs.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
                 type="button"
                 onClick={() => setActiveTab(id)}
                 className={`relative flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left text-sm transition ${
-                  activeTab === id
+                  effectiveActiveTab === id
                     ? 'bg-[#f1efff] font-semibold text-[#5b43ef]'
                     : 'font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-800'
                 }`}
               >
-                {activeTab === id && (
+                {effectiveActiveTab === id && (
                   <span className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-[#5b43ef]" />
                 )}
                 <Icon size={18} strokeWidth={2} />
@@ -52,9 +63,9 @@ export default function Settings() {
         </nav>
 
         <div className="min-w-0 flex-1 p-8">
-          {activeTab === 'profile' && <ProfileTab />}
-          {activeTab === 'password' && <PasswordTab />}
-          {activeTab === 'stock-alert' && <StockAlertTab />}
+          {effectiveActiveTab === 'profile' && <ProfileTab />}
+          {effectiveActiveTab === 'password' && <PasswordTab />}
+          {effectiveActiveTab === 'stock-alert' && <StockAlertTab />}
         </div>
       </div>
     </div>
