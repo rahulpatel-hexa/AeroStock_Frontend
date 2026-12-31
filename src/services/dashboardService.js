@@ -1,8 +1,8 @@
 import api from './api'
 import API from './apiEndpoints'
 
-export const getDashboardStats = async () => {
-  const { data } = await api.get(API.DASHBOARD.STATS)
+export const getDashboardStats = async (filters = {}) => {
+  const { data } = await api.get(API.DASHBOARD.STATS, { params: filters })
   return data.data
 }
 

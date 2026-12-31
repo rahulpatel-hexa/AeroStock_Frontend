@@ -5,10 +5,10 @@ import {
   getDashboardStats,
 } from '../services/dashboardService'
 
-export const useDashboardStats = () =>
+export const useDashboardStats = (filters = {}) =>
   useQuery({
-    queryKey: ['dashboard', 'stats'],
-    queryFn: getDashboardStats,
+    queryKey: ['dashboard', 'stats', filters],
+    queryFn: () => getDashboardStats(filters),
   })
 
 export const useDashboardRecentActivity = (limit = 5) =>
